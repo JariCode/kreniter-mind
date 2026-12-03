@@ -13,11 +13,19 @@ function userOrIpKeyGenerator(req) {
   return ipKeyGenerator(req.ip)
 }
 
+// Reads a request limit from an environment variable. Falls back to the default
+// when the value is missing or not a positive integer.
+function limitFromEnv(name, defaultLimit) {
+  const limit = Number(process.env[name])
+
+  return Number.isInteger(limit) && limit > 0 ? limit : defaultLimit
+}
+
 // API rate limiting
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 1000,
+  limit: limitFromEnv('RATE_LIMIT_GENERAL_MAX', 1000),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   keyGenerator: userOrIpKeyGenerator,
@@ -30,7 +38,7 @@ const apiLimiter = rateLimit({
 
 const aiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 60,
+  limit: limitFromEnv('RATE_LIMIT_AI_MAX', 60),
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   keyGenerator: userOrIpKeyGenerator,
