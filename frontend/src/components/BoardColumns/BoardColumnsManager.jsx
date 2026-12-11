@@ -52,8 +52,8 @@ function BoardColumnsManager({
         </h3>
 
         <p>
-          Each column is a status. Its group tells whether the
-          tasks in it are not started, in progress or
+          Each column has a status. Its status tells whether
+          the tasks in it are not started, in progress or
           completed.
         </p>
 
@@ -105,7 +105,7 @@ function BoardColumnsManager({
                   onClick={() => onAddColumn(category)}
                   aria-label={`Add column to ${taskCategoryLabel(
                     category
-                  )}`}
+                  )} status`}
                 >
                   + Add column
                 </button>

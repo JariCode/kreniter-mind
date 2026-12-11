@@ -51,7 +51,7 @@ export function TaskTooltipContent({ task, projectName, kind }) {
       </div>
 
       <div className="calendar-tooltip-row">
-        <span>Status</span>
+        <span>Column</span>
         <span className="calendar-tooltip-status">
           {task.columnColor && (
             <span

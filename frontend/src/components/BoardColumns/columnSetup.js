@@ -2,7 +2,7 @@
 // (ColumnSetupFields).
 
 const COLUMN_COLOR_BY_GROUP = {
-  todo: '#7f8b98',
+  todo: '#8b96a3',
   'in-progress': '#1688ff',
   completed: '#8fbfa5',
 }

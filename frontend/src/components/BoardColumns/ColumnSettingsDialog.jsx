@@ -126,7 +126,7 @@ function ColumnSettingsDialog({
 
             {isEdit ? (
               <label>
-                <span>Group</span>
+                <span>Status</span>
 
                 <select
                   id="board-column-group"
@@ -144,7 +144,7 @@ function ColumnSettingsDialog({
               </label>
             ) : (
               <p className="board-column-dialog-hint">
-                Group:{' '}
+                Status:{' '}
                 <strong>{taskCategoryLabel(category)}</strong>
               </p>
             )}
@@ -162,7 +162,7 @@ function ColumnSettingsDialog({
           {removesLastCompleted && (
             <p className="board-column-warning">
               After this change the board has no column in the
-              Completed group, so tasks on it can&apos;t be
+              Completed status, so tasks on it can&apos;t be
               marked completed.
             </p>
           )}

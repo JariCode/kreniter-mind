@@ -166,7 +166,7 @@ function ColumnSetupFields({ value, onChange, disabled }) {
           ))}
 
           <p className="board-column-setup-hint">
-            Each column is a status. Its group tells whether
+            Each column has a status. Its status tells whether
             the tasks in it are not started, in progress or
             completed.
           </p>

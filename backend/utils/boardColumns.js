@@ -16,10 +16,12 @@ const MAX_COLUMN_NAME_LENGTH = 50
 const COLUMN_CATEGORIES = ['todo', 'in-progress', 'completed']
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/
 
-// The default columns, one per group. Their names deliberately differ from
-// the group names, so a column is never mistaken for its group.
+// The default columns, one per status, with the colors the board had
+// before columns became editable. Their names deliberately differ from the
+// status names, so a column is never mistaken for its status. The user can
+// change these colors like any other column's.
 const DEFAULT_COLUMNS = [
-  { name: 'To Do', color: '#7f8b98', category: 'todo' },
+  { name: 'To Do', color: '#8b96a3', category: 'todo' },
   { name: 'Doing', color: '#1688ff', category: 'in-progress' },
   { name: 'Done', color: '#8fbfa5', category: 'completed' },
 ]
@@ -76,9 +78,24 @@ function validateColumnFields({ name, color }) {
 }
 
 // Validates a list of columns ({ name, color, category }) for a new board.
-// Returns { error } or { columns }, ordered by group (Not started, In
-// progress, Completed) and otherwise in the order given.
-function validateNewBoardColumns(rawColumns) {
+// Used by POST /api/projects (the project form) and by the AI Assistant's
+// create_project.
+//
+// category and color are optional. A missing category is that of the
+// default column with the same name (To Do, Doing, Done), so a full list
+// such as To Do, Doing, Review, Done keeps Doing in progress and Done
+// completed. Otherwise it is inferred from the position, by the same rule
+// as a single new column (inferCategoryFromPosition): the group of the
+// column before it, or Not started for the first column. A missing color
+// is the group's default.
+//
+// order 'group' (the project form, whose columns are added under group
+// sections) sorts the result by group, keeping the given order within a
+// group; order 'given' (a list in board order, as the AI Assistant sends
+// it) keeps the order exactly as given.
+//
+// Returns { error } or { columns }.
+function validateNewBoardColumns(rawColumns, { order = 'group' } = {}) {
   if (!Array.isArray(rawColumns)) {
     return { error: 'Invalid columns' }
   }
@@ -96,28 +113,56 @@ function validateNewBoardColumns(rawColumns) {
       return { error: 'Invalid columns' }
     }
 
-    const validated = validateColumnFields(rawColumn)
+    const hasCategory =
+      rawColumn.category !== undefined && rawColumn.category !== null
+
+    if (hasCategory && !COLUMN_CATEGORIES.includes(rawColumn.category)) {
+      return { error: 'Invalid category' }
+    }
+
+    const category = hasCategory
+      ? rawColumn.category
+      : defaultCategoryForName(rawColumn.name) ||
+        inferCategoryFromPosition(
+          columns,
+          columns.length > 0 ? columns[columns.length - 1]._id : null
+        )
+
+    const validated = validateColumnFields({
+      name: rawColumn.name,
+      color:
+        rawColumn.color === undefined || rawColumn.color === null
+          ? defaultColorForCategory(category)
+          : rawColumn.color,
+    })
 
     if (validated.error) {
       return { error: validated.error }
     }
 
-    if (!COLUMN_CATEGORIES.includes(rawColumn.category)) {
-      return { error: 'Invalid category' }
-    }
-
     columns.push({
+      // A temporary key, only so inferCategoryFromPosition can find the
+      // previous column; removed below.
+      _id: columns.length,
       name: validated.name,
       color: validated.color,
-      category: rawColumn.category,
+      category,
     })
   }
 
-  // Array.prototype.sort is stable, so columns keep the given order
-  // within their group.
-  columns.sort((a, b) => compareCategories(a.category, b.category))
+  const result = columns.map(({ name, color, category }) => ({
+    name,
+    color,
+    category,
+  }))
 
-  return { columns }
+  if (order === 'group') {
+    // Array.prototype.sort is stable, so columns keep the given order
+    // within their group.
+    result.sort((a, b) => compareCategories(a.category, b.category))
+  }
+
+  return { columns: result }
 }
 
 // Normalizes a board's projectId as sent by a client: missing, empty and
@@ -234,6 +279,21 @@ function insertIndexAfterColumn(columns, afterColumnId) {
   return { index: afterIndex + 1 }
 }
 
+// The category of the default column whose name matches (case and extra
+// spaces ignored), or null when the name is not a default column's.
+function defaultCategoryForName(name) {
+  if (typeof name !== 'string') {
+    return null
+  }
+
+  const normalized = name.trim().replace(/\s+/g, ' ').toLowerCase()
+  const match = DEFAULT_COLUMNS.find(
+    (column) => column.name.toLowerCase() === normalized
+  )
+
+  return match ? match.category : null
+}
+
 // The default column color of a group (that of its default column).
 function defaultColorForCategory(category) {
   return DEFAULT_COLUMNS.find((column) => column.category === category)
@@ -286,7 +346,7 @@ async function insertBoardColumn(
     afterColumnId === undefined
   ) {
     return {
-      error: 'Give the column a group or a position',
+      error: 'Give the column a status or a position',
       status: 400,
     }
   }

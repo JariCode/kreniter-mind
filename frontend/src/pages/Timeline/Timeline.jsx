@@ -566,7 +566,7 @@ function Timeline() {
         <strong>{task.title}</strong>
 
         <div className="timeline-tooltip-row">
-          <span>Status</span>
+          <span>Column</span>
           {renderTaskStatus(task)}
         </div>
 

@@ -832,7 +832,7 @@ function Task() {
 
       setColumnNotice(
         result.hasCompletedColumn === false
-          ? "This board has no column in the Completed group, so its tasks can't be marked completed. Add one in Manage columns or move a column to the Completed group in its settings."
+          ? "This board has no column in the Completed status, so its tasks can't be marked completed. Add one in Manage columns or move a column to the Completed status in its settings."
           : ''
       )
       closeDeleteColumn()

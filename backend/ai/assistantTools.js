@@ -23,6 +23,8 @@ const {
 const {
   DEFAULT_COLUMNS,
   COLUMN_CATEGORIES,
+  validateNewBoardColumns,
+  createBoardColumns,
   MAX_COLUMNS_PER_BOARD,
   validateColumnFields,
   resolveBoardProject,
@@ -38,7 +40,6 @@ const {
   deleteBoardColumnAndMoveTasks,
   resolveColumnOrder,
   reorderBoardColumns,
-  createDefaultBoardColumns,
   resolveColumnForTaskWrite,
   resolveTaskColumn,
   taskFieldsForColumn,
@@ -490,7 +491,7 @@ async function findBoardColumnsForAssistant(userId, projectId) {
 }
 
 const NO_COLUMNS_TOOL_ERROR =
-  'This board has no columns. Do not propose the task yet: offer to create columns for it with create_board_column (for example the defaults To Do, Doing and Done, one per group), or the user can create them on the Tasks page.'
+  'This board has no columns. Do not propose the task yet: offer to create columns for it with create_board_column (for example the defaults To Do, Doing and Done, one per status), or the user can create them on the Tasks page.'
 
 // --- Tools ---
 
@@ -1492,10 +1493,10 @@ async function updateTaskTool(context, args) {
         )
       : null
 
-    // Shown with the column names, since a task's column is its status.
+    // Shown with the column names.
     payload.columnId = placement.column._id
     changes.push({
-      field: 'status',
+      field: 'column',
       from: currentColumn ? currentColumn.name : null,
       to: placement.column.name,
     })
@@ -1933,6 +1934,31 @@ async function createProjectTool(context, args) {
     return { error: 'Invalid color' }
   }
 
+  // The board columns, in board order: null means the default columns.
+  // A column without a group gets the group of the column before it (Not
+  // started for the first), by the same shared rule the project form and
+  // create_board_column use.
+  let columns = DEFAULT_COLUMNS
+
+  if (args.columns !== null && args.columns !== undefined) {
+    if (!Array.isArray(args.columns) || args.columns.length === 0) {
+      return {
+        error:
+          'columns must list at least one column, or be null for the default columns',
+      }
+    }
+
+    const columnValidation = validateNewBoardColumns(args.columns, {
+      order: 'given',
+    })
+
+    if (columnValidation.error) {
+      return { error: columnValidation.error }
+    }
+
+    columns = columnValidation.columns
+  }
+
   const payload = {
     name: args.name.trim(),
     description:
@@ -1942,11 +1968,16 @@ async function createProjectTool(context, args) {
     repositoryUrl: urlValidation.repositoryUrl,
     status: args.status || 'active',
     color: args.color || '#1688ff',
+    columns: columns.map(({ name, color, category }) => ({
+      name,
+      color,
+      category,
+    })),
   }
 
-  const summary = `Create project '${payload.name}' with the default board columns (${DEFAULT_COLUMNS.map(
-    (column) => column.name
-  ).join(', ')}).`
+  const summary = `Create project '${payload.name}' with columns: ${payload.columns
+    .map((column) => column.name)
+    .join(', ')}.`
 
   return createPendingAction(
     context,
@@ -2167,7 +2198,7 @@ async function updateBoardColumnTool(context, args) {
   if (args.category && args.category !== column.category) {
     payload.category = args.category
     changes.push({
-      field: 'group',
+      field: 'status',
       from: COLUMN_GROUP_LABELS[column.category],
       to: COLUMN_GROUP_LABELS[args.category],
     })
@@ -2191,7 +2222,7 @@ async function updateBoardColumnTool(context, args) {
     if (taskCount > 0) {
       summary += ` The start and completed dates of its ${taskCount} ${
         taskCount === 1 ? 'task' : 'tasks'
-      } follow the new group.`
+      } follow the new status.`
     }
   }
 
@@ -2248,7 +2279,7 @@ async function deleteBoardColumnTool(context, args) {
 
   if (!plan.hasCompletedColumn) {
     summary +=
-      ' Warning: the board will have no column in the Completed group, so its tasks cannot be marked completed.'
+      ' Warning: the board will have no column in the Completed status, so its tasks cannot be marked completed.'
   }
 
   return createPendingAction(
@@ -2262,7 +2293,7 @@ async function deleteBoardColumnTool(context, args) {
 
 // Proposes a new column order for one board. Uses the same rules as
 // PUT /api/board-columns/order: columnIds must list exactly the board's
-// columns. The order never changes a column's group.
+// columns. The order never changes a column's status.
 async function reorderBoardColumnsTool(context, args) {
   const { userId } = context
 
@@ -2881,8 +2912,29 @@ async function executeCreateProject(userId, payload) {
     return { status: 'failed', result: { error: urlValidation.error } }
   }
 
-  // Projects created by the assistant always get the default columns, in
-  // the same transaction, as the confirmation summary says.
+  // The columns listed in the confirmation summary, re-validated with the
+  // same shared rules (an action proposed before column lists existed has
+  // none and gets the default columns).
+  const { columns: rawColumns, ...projectFields } = payload
+
+  let columns = DEFAULT_COLUMNS
+
+  if (Array.isArray(rawColumns) && rawColumns.length > 0) {
+    const columnValidation = validateNewBoardColumns(rawColumns, {
+      order: 'given',
+    })
+
+    if (columnValidation.error) {
+      return {
+        status: 'failed',
+        result: { error: columnValidation.error },
+      }
+    }
+
+    columns = columnValidation.columns
+  }
+
+  // The project and its columns are created in one transaction.
   const session = await mongoose.startSession()
 
   let project = null
@@ -2893,16 +2945,17 @@ async function executeCreateProject(userId, payload) {
         [
           {
             userId,
-            ...payload,
+            ...projectFields,
             repositoryUrl: urlValidation.repositoryUrl,
           },
         ],
         { session }
       )
 
-      await createDefaultBoardColumns(
+      await createBoardColumns(
         userId,
         createdProject._id,
+        columns,
         session
       )
 
@@ -3371,7 +3424,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'list_tasks',
     description:
-      "List the user's tasks, each with its status as the board column it is in (columnId, columnName) and that column's category (todo = not started, in-progress, completed), plus parent task, priority, dates, and estimated/tracked/total time in minutes (totalMinutes matches the Time page's per-task total). Can be filtered by project and category.",
+      "List the user's tasks, each with the board column it is in (columnId, columnName) and that column's status (category: todo = Not started, in-progress = In progress, completed = Completed), plus parent task, priority, dates, and estimated/tracked/total time in minutes (totalMinutes matches the Time page's per-task total). Can be filtered by project and by the status of the task's column.",
     parameters: {
       type: 'object',
       properties: {
@@ -3384,7 +3437,7 @@ const toolDefinitions = [
           type: ['string', 'null'],
           enum: ['todo', 'in-progress', 'completed', null],
           description:
-            "Filter by the category of the task's column (todo = not started, in-progress, completed), or null for every task.",
+            "Filter by the status of the task's column (todo = Not started, in-progress = In progress, completed = Completed), or null for every task.",
         },
       },
       required: ['projectId', 'category'],
@@ -3396,7 +3449,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'list_board_columns',
     description:
-      "List the task board columns of one project (or of the user's board for tasks without a project), in board order, with each column's id, name and status category (todo, in-progress, completed). A task's status always follows its column's category. Use this to pick a columnId for create_task or update_task.",
+      "List the task board columns of one project (or of the user's board for tasks without a project), in board order, with each column's id, name, color and status (category: todo = Not started, in-progress = In progress, completed = Completed). A task's start and completed dates always follow the status of its column. Use this to pick a columnId for create_task or update_task.",
     parameters: {
       type: 'object',
       properties: {
@@ -3550,7 +3603,7 @@ const toolDefinitions = [
         columnId: {
           type: ['string', 'null'],
           description:
-            "Board column ID from the task's own project board (see list_board_columns), or null for the board's first column. The task's status follows the column's category.",
+            "Board column ID from the task's own project board (see list_board_columns), or null for the board's first column. The task's start and completed dates follow the status of the column.",
         },
         priority: {
           type: ['string', 'null'],
@@ -3618,7 +3671,7 @@ const toolDefinitions = [
         columnId: {
           type: ['string', 'null'],
           description:
-            "New board column ID, or null to leave unchanged. Must be a column of the task's project board (the new project's board when projectId changes; see list_board_columns). With null and a project change, the task moves to the target board's first column of the same category. The status follows the column's category and keeps startDate/completedDate consistent: a completed column sets completedDate (and startDate, if unset) to today unless already set; an in-progress column clears completedDate and sets startDate to today if unset; a todo column clears completedDate.",
+            "New board column ID, or null to leave unchanged. Must be a column of the task's project board (the new project's board when projectId changes; see list_board_columns). With null and a project change, the task moves to the target board's first column with the same status. The column's status keeps startDate/completedDate consistent: a column with status Completed sets completedDate (and startDate, if unset) to today unless already set; a column with status In progress clears completedDate and sets startDate to today if unset; a column with status Not started clears completedDate.",
         },
         priority: {
           type: ['string', 'null'],
@@ -3765,7 +3818,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'create_board_column',
     description:
-      "Propose adding a new column to a project's task board, or to the board for tasks without a project. Every column is its own status, side by side with the other columns on the board; a new column never goes under or inside another column. The only thing to ask the user, and only if they have not said it, is where the column goes (afterColumnId: the column it goes right after, or null for the start of the board), e.g. 'Where should the new column go? Your board is: To Do, Doing, Done.' Never ask which group the column belongs to: pass category null and the app infers it from the position. Pass a category only if the user named the group themselves. No tasks are moved into the new column. Only creates a pending action; nothing changes until the user confirms.",
+      "Propose adding a new column to a project's task board, or to the board for tasks without a project. Use this whenever the user asks for a new state, tila, status, column or sarake by name: they all mean a new column. The only exception are the three fixed statuses Not started, In progress and Completed, which are never created. Every column stands on its own, side by side with the other columns on the board; a new column never goes under or inside another column. The only thing to ask the user, and only if they have not said it, is where the column goes (afterColumnId: the column it goes right after, or null for the start of the board), e.g. 'Where should the new column go? Your board is: To Do, Doing, Done.' Never ask which status the column has: pass category null and the app infers it from the position. Pass a category only if the user named the status themselves. No tasks are moved into the new column. Only creates a pending action; nothing changes until the user confirms.",
     parameters: {
       type: 'object',
       properties: {
@@ -3787,12 +3840,12 @@ const toolDefinitions = [
           type: ['string', 'null'],
           enum: ['todo', 'in-progress', 'completed', null],
           description:
-            'Null unless the user named the group themselves: null = inferred from the position (the group of the column it goes after; Not started at the start of the board). todo = Not started, in-progress = In progress, completed = Completed.',
+            'Null unless the user named the status themselves: null = inferred from the position (the status of the column it goes after; Not started at the start of the board). todo = Not started, in-progress = In progress, completed = Completed.',
         },
         color: {
           type: ['string', 'null'],
           description:
-            "Hex color such as #1688ff, or null for the group's default color.",
+            "Null unless the user asked for a specific color: null gives the default color of its status. Otherwise a hex color such as #1688ff.",
         },
       },
       required: ['projectId', 'name', 'afterColumnId', 'category', 'color'],
@@ -3804,7 +3857,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'update_board_column',
     description:
-      "Propose renaming a board column, changing its color, and/or moving it to another group (todo = Not started, in-progress = In progress, completed = Completed). Pass null for anything that should stay unchanged. Changing the group also updates the start/completed dates of the tasks in the column. Get column ids from list_board_columns. Only creates a pending action; nothing changes until the user confirms.",
+      "Propose renaming a board column (also when the user calls it a state, tila, status or sarake), changing its color, and/or changing its status (todo = Not started, in-progress = In progress, completed = Completed). Pass null for anything that should stay unchanged. Changing the status also updates the start/completed dates of the tasks in the column. Get column ids from list_board_columns. Only creates a pending action; nothing changes until the user confirms.",
     parameters: {
       type: 'object',
       properties: {
@@ -3825,7 +3878,7 @@ const toolDefinitions = [
         category: {
           type: ['string', 'null'],
           enum: ['todo', 'in-progress', 'completed', null],
-          description: 'New group, or null to leave unchanged.',
+          description: 'New status, or null to leave unchanged.',
         },
       },
       required: ['columnId', 'name', 'color', 'category'],
@@ -3837,7 +3890,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'delete_board_column',
     description:
-      "Propose deleting a board column. If the column has tasks they must move to another column on the same board: ask the user which one unless they already said, and pass its id as moveToColumnId. A column with tasks cannot be deleted when it is the board's only column. Get column ids from list_board_columns. Only creates a pending action; nothing changes until the user confirms.",
+      "Propose deleting a board column (also when the user calls it a state, tila, status or sarake). If the column has tasks they must move to another column on the same board: ask the user which one unless they already said, and pass its id as moveToColumnId. A column with tasks cannot be deleted when it is the board's only column. Get column ids from list_board_columns. Only creates a pending action; nothing changes until the user confirms.",
     parameters: {
       type: 'object',
       properties: {
@@ -3860,7 +3913,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'reorder_board_columns',
     description:
-      "Propose a new left-to-right order for the columns of one board. columnIds must contain every column id of that board exactly once (see list_board_columns). The order never changes a column's group. Only creates a pending action; nothing changes until the user confirms.",
+      "Propose a new left-to-right order for the columns of one board (also when the user calls them states, tilat, statuses or sarakkeet). columnIds must contain every column id of that board exactly once (see list_board_columns). The order never changes a column's status. Only creates a pending action; nothing changes until the user confirms.",
     parameters: {
       type: 'object',
       properties: {
@@ -3884,7 +3937,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'create_project',
     description:
-      'Propose creating a new project. The project gets the default task board columns (To Do, Doing, Done). Only creates a pending action; nothing is created until the user confirms.',
+      "Propose creating a new project together with its task board columns, in one confirmation. Pass columns null for the default columns (To Do, Doing, Done). For other columns, pass the full board in left-to-right order, including any default columns the user wants to keep, e.g. To Do, Doing, Review, Tested, Done. If the user wants columns added to the defaults but has not said where they go, ask once before proposing, e.g. 'Where should Review and Tested go? The default board is: To Do, Doing, Done.' Never ask which status a column has: pass category null and the app gives To Do, Doing and Done their default statuses and every other column the status of the column before it (Not started for the first column); pass a category only if the user named the status. Only creates a pending action; nothing is created until the user confirms.",
     parameters: {
       type: 'object',
       properties: {
@@ -3909,6 +3962,33 @@ const toolDefinitions = [
           type: ['string', 'null'],
           description: 'Hex color, or null to use the default.',
         },
+        columns: {
+          type: ['array', 'null'],
+          description:
+            'The board columns in left-to-right order (at least one, max 20), or null for the default columns To Do, Doing, Done.',
+          items: {
+            type: 'object',
+            properties: {
+              name: {
+                type: 'string',
+                description: 'Column name (max 50 characters).',
+              },
+              color: {
+                type: ['string', 'null'],
+                description:
+                  "Null unless the user asked for a specific color: null gives the default color of its status. Otherwise a hex color such as #1688ff.",
+              },
+              category: {
+                type: ['string', 'null'],
+                enum: ['todo', 'in-progress', 'completed', null],
+                description:
+                  'Null unless the user named the status: null = the default status for To Do, Doing and Done, otherwise the status of the column before it (Not started for the first column). todo = Not started, in-progress = In progress, completed = Completed.',
+              },
+            },
+            required: ['name', 'color', 'category'],
+            additionalProperties: false,
+          },
+        },
       },
       required: [
         'name',
@@ -3916,6 +3996,7 @@ const toolDefinitions = [
         'repositoryUrl',
         'status',
         'color',
+        'columns',
       ],
       additionalProperties: false,
     },

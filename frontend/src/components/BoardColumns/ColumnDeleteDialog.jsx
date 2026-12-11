@@ -102,7 +102,7 @@ function ColumnDeleteDialog({
             {leavesNoCompleted && (
               <p className="board-column-warning">
                 After this the board has no column in the
-                Completed group, so tasks on it can&apos;t be
+                Completed status, so tasks on it can&apos;t be
                 marked completed.
               </p>
             )}
