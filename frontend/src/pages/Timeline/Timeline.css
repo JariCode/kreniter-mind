@@ -296,6 +296,20 @@
   transform: translateY(-1px);
 }
 
+/* A task's status: its board column's name and color. */
+.timeline-status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.timeline-status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
 /* Due date */
 .timeline-due-marker {
   position: absolute;

@@ -41,10 +41,12 @@ export function taskMarkerLabel(kind) {
 
 // The extra class that visually distinguishes a completed-date marker
 // (the app's existing completed-green) from the start/due markers.
-// A completed task's start/due markers also get this class, so every
-// marker of a completed task shows as completed-green.
-export function taskMarkerVariantClassName(kind, status) {
-  return kind === 'completed' || status === 'completed'
+// A task in a Completed-group column also gets this class on its
+// start/due markers, so every marker of a completed task shows as
+// completed-green. `category` is the group of the task's column, which the
+// server adds to each task (backend/utils/boardColumns.js).
+export function taskMarkerVariantClassName(kind, category) {
+  return kind === 'completed' || category === 'completed'
     ? 'calendar-task-marker-completed'
     : ''
 }
@@ -59,18 +61,6 @@ export function findProjectName(projects, projectId) {
   )
 
   return project ? project.name : null
-}
-
-export function statusLabel(status) {
-  if (status === 'in-progress') {
-    return 'Started'
-  }
-
-  if (status === 'completed') {
-    return 'Completed'
-  }
-
-  return 'Added'
 }
 
 function pluralize(count, singular, plural) {

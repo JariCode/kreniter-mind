@@ -8,6 +8,12 @@ import {
 } from '../../api/projects'
 import { getTasks } from '../../api/tasks'
 import { getTimeEntries } from '../../api/timeEntries'
+import ColumnSetupFields from '../../components/BoardColumns/ColumnSetupFields'
+import {
+  columnSetupToRequest,
+  createInitialColumnSetup,
+} from '../../components/BoardColumns/columnSetup'
+import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
 import './Project.css'
 
 // Only fully-qualified http(s) URLs are ever rendered as a clickable link.
@@ -76,6 +82,7 @@ function describeBlockingCounts(preview) {
 }
 
 function Projects() {
+  const { refreshColumns } = useBoardColumns()
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
   const [timeEntries, setTimeEntries] = useState([])
@@ -92,6 +99,9 @@ function Projects() {
   const [repositoryUrl, setRepositoryUrl] = useState('')
   const [status, setStatus] = useState('active')
   const [color, setColor] = useState('#1688ff')
+  const [columnSetup, setColumnSetup] = useState(
+    createInitialColumnSetup
+  )
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -145,6 +155,7 @@ function Projects() {
     setRepositoryUrl('')
     setStatus('active')
     setColor('#1688ff')
+    setColumnSetup(createInitialColumnSetup())
     setEditingProject(null)
     setShowForm(false)
   }
@@ -186,7 +197,14 @@ function Projects() {
       if (editingProject) {
         await updateProject(editingProject._id, project)
       } else {
-        await createProject(project)
+        // Columns are only chosen when the project is created; after that
+        // they are managed on the project's task board.
+        await createProject({
+          ...project,
+          columns: columnSetupToRequest(columnSetup),
+        })
+
+        await refreshColumns()
       }
 
       await loadProjects()
@@ -223,11 +241,13 @@ function Projects() {
       setError('')
       await deleteProject(projectToDelete._id)
 
+      // The project's board columns were deleted with it.
       const [projectsData, tasksData, timeEntriesData] =
         await Promise.all([
           getProjects(),
           getTasks(),
           getTimeEntries(),
+          refreshColumns(),
         ])
 
       setProjects(projectsData)
@@ -408,6 +428,16 @@ function Projects() {
                   onChange={(event) => setColor(event.target.value)}
                 />
               </label>
+
+              {!editingProject && (
+                <div className="project-form-full">
+                  <ColumnSetupFields
+                    value={columnSetup}
+                    onChange={setColumnSetup}
+                    disabled={saving}
+                  />
+                </div>
+              )}
             </div>
 
             <div className="project-form-actions">

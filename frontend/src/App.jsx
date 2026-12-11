@@ -8,6 +8,7 @@ import { setAuthTokenGetter } from './api/api'
 import {
   TimeTrackerProvider,
 } from './components/TimeTracker/TimeTracker'
+import BoardColumnsProvider from './components/BoardColumns/BoardColumnsProvider'
 
 function App() {
   const { isLoaded, isSignedIn } = useUser()
@@ -71,7 +72,9 @@ function App() {
 
   return (
     <TimeTrackerProvider>
-      <Dashboard />
+      <BoardColumnsProvider>
+        <Dashboard />
+      </BoardColumnsProvider>
     </TimeTrackerProvider>
   )
 }

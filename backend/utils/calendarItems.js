@@ -1,5 +1,6 @@
 const CalendarEvent = require('../models/CalendarEvent')
 const Task = require('../models/Task')
+const { withTaskCategories } = require('./boardColumns')
 
 const HELSINKI_TIME_ZONE = 'Europe/Helsinki'
 const MAX_RANGE_DAYS = 366
@@ -142,7 +143,15 @@ async function buildCalendarItems(userId, fromValue, toValue) {
 
   const taskDates = []
 
-  for (const task of taskDocs) {
+  // Tasks have no status of their own: each one gets its column's
+  // category (and name), so the Calendar page, the widget and the AI
+  // Assistant can show whether it is not started, in progress or completed.
+  const tasksWithCategories = await withTaskCategories(
+    userId,
+    taskDocs
+  )
+
+  for (const task of tasksWithCategories) {
     const strippedTask = stripSensitiveFields(task)
 
     for (const [field, kind] of TASK_DATE_FIELDS) {

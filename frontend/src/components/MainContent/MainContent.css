@@ -560,7 +560,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   padding: 12px 2px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -592,13 +592,13 @@
 }
 
 .ai-chat-message {
-  max-width: 82%;
+  max-width: 85%;
   padding: 7px 9px;
   border: 1px solid rgba(255, 255, 255, 0.055);
   border-radius: 4px;
   color: #b7c2ce;
   font-size: 0.68rem;
-  line-height: 1.45;
+  line-height: 1.4;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -613,6 +613,9 @@
 .ai-chat-message-assistant {
   align-self: flex-start;
   background: rgba(255, 255, 255, 0.018);
+  /* Markdown: the newlines react-markdown leaves between elements would
+     otherwise show as blank lines between list items and paragraphs. */
+  white-space: normal;
 }
 
 /* Markdown rendering inside assistant replies (AssistantMarkdown) */
@@ -626,7 +629,7 @@
 }
 
 .ai-chat-message p {
-  margin: 0 0 8px;
+  margin: 0 0 5px;
 }
 
 .ai-chat-message strong {
@@ -636,12 +639,19 @@
 
 .ai-chat-message ul,
 .ai-chat-message ol {
-  margin: 0 0 8px;
+  margin: 0 0 5px;
   padding-left: 16px;
 }
 
 .ai-chat-message li {
-  margin-bottom: 3px;
+  margin-bottom: 1px;
+}
+
+/* Nested lists and the paragraphs of loose lists stay tight too. */
+.ai-chat-message li > p,
+.ai-chat-message li > ul,
+.ai-chat-message li > ol {
+  margin: 0;
 }
 
 .ai-chat-message h1,
@@ -650,7 +660,7 @@
 .ai-chat-message h4,
 .ai-chat-message h5,
 .ai-chat-message h6 {
-  margin: 8px 0 4px;
+  margin: 6px 0 3px;
   color: var(--color-text);
   font-weight: 600;
   font-size: 1em;

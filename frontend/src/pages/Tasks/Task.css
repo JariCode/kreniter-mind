@@ -62,20 +62,102 @@
 .task-form-full {
   grid-column: 1 / span 2;
 }
+.tasks-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-board-manage-columns,
+.tasks-board-empty-actions button {
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.task-board-manage-columns:hover:not(:disabled),
+.tasks-board-empty-actions button:hover:not(:disabled) {
+  border-color: rgba(var(--color-accent-rgb), 0.4);
+  background: rgba(var(--color-accent-rgb), 0.08);
+  color: var(--color-accent);
+}
+
+.tasks-board-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.tasks-board-empty-actions .tasks-default-columns-button {
+  border-color: rgba(var(--color-accent-rgb), 0.45);
+  color: var(--color-accent);
+}
+
+.tasks-board-notice {
+  margin: 14px 14px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(220, 168, 120, 0.35);
+  border-radius: 7px;
+  background: rgba(220, 168, 120, 0.08);
+  color: #dca878;
+  font-size: 12px;
+}
+
+.tasks-create-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.task-form-hint {
+  color: #dca878;
+  font-size: 11px;
+}
+
+.task-date-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Columns come from the board's own column list: their number sets the
+   grid, and each column's color is passed in as --task-column-color. */
 .task-board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(
+    var(--task-board-columns, 3),
+    minmax(240px, 1fr)
+  );
   gap: 14px;
   padding: 14px;
+  overflow-x: auto;
 }
 
 .task-column {
+  --task-column-color: var(--color-muted);
   min-width: 0;
   min-height: 360px;
   background: #0a0f15;
   border: 1px solid var(--color-border);
+  border-top: 2px solid var(--task-column-color);
   border-radius: 8px;
   overflow: hidden;
+  transition:
+    border-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.task-column-drag-over {
+  border-color: var(--task-column-color);
+  background: #0c131b;
+}
+
+.task-column-dragging {
+  opacity: 0.5;
 }
 
 .task-column-header {
@@ -87,54 +169,56 @@
   padding: 12px 14px;
   border-bottom: 1px solid var(--color-border);
   background: rgba(255, 255, 255, 0.012);
+  cursor: grab;
+}
+
+.task-column-header:active {
+  cursor: grabbing;
 }
 
 .task-column-header > div {
+  flex: 1;
   min-width: 0;
 }
 
 .task-column-header h3 {
   margin: 0;
+  overflow: hidden;
+  color: var(--task-column-color);
   font-size: 13px;
   font-weight: 600;
-}
-
-.task-column:nth-child(1) .task-column-header h3 {
-  color: #8b96a3;
-}
-
-.task-column:nth-child(2) .task-column-header h3 {
-  color: var(--color-accent);
-}
-
-.task-column:nth-child(3) .task-column-header h3 {
-  color: #8fbfa5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .task-column-count {
   flex: 0 0 auto;
   min-width: 22px;
   padding: 3px 6px;
-  border: 1px solid var(--color-border);
+  border: 1px solid
+    color-mix(in srgb, var(--task-column-color) 45%, transparent);
   border-radius: 5px;
-  color: var(--color-muted);
+  color: var(--task-column-color);
   font-size: 10px;
   text-align: center;
 }
 
-.task-column:nth-child(1) .task-column-count {
-  border-color: rgba(127, 139, 152, 0.35);
-  color: #8b96a3;
+.task-column-settings-button {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.task-column:nth-child(2) .task-column-count {
-  border-color: rgba(var(--color-accent-rgb), 0.4);
-  color: var(--color-accent);
-}
-
-.task-column:nth-child(3) .task-column-count {
-  border-color: rgba(143, 191, 165, 0.4);
-  color: #8fbfa5;
+.task-column-settings-button:hover,
+.task-column-settings-button:focus-visible {
+  border-color: var(--color-border);
+  color: var(--color-text);
 }
 
 .task-column-list {
@@ -178,16 +262,9 @@
   cursor: grabbing;
 }
 
-.task-column .task-item.status-todo {
-  border-left-color: #7f8b98;
-}
-
-.task-column .task-item.status-in-progress {
-  border-left-color: var(--color-accent);
-}
-
-.task-column .task-item.status-completed {
-  border-left-color: #8fbfa5;
+/* A card's left edge shows the color of the column it sits in. */
+.task-column .task-item {
+  border-left-color: var(--task-column-color);
 }
 
 .task-column .task-info {
@@ -369,6 +446,7 @@
   .task-board {
     grid-template-columns: 1fr;
     padding: 10px;
+    overflow-x: visible;
   }
 
   .task-column {

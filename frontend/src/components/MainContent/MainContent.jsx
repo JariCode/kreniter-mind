@@ -28,8 +28,10 @@ import {
 import { useTimeTracker } from '../TimeTracker/TimeTracker'
 import { formatTimerTime } from '../../utils/formatTimerTime'
 import { TIMER_ACTION_TYPES } from '../../utils/timerActionTypes'
+import { COLUMN_ACTION_TYPES } from '../../utils/taskCategories'
 import AssistantMarkdown from '../AI/AssistantMarkdown'
 import ActionConfirmCard from '../AI/ActionConfirmCard'
+import { useBoardColumns } from '../BoardColumns/useBoardColumns'
 import './MainContent.css'
 import '../TimeTracker/TimeTracker.css'
 
@@ -49,6 +51,11 @@ function MainContent({
     timeEntriesVersion,
     refreshActiveTimer,
   } = useTimeTracker()
+
+  // A task's status is its board column; whether it is open, in progress
+  // or completed comes from the column's group.
+  const { getTaskColumn, getTaskCategory, refreshColumns } =
+    useBoardColumns()
 
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
@@ -212,6 +219,21 @@ function MainContent({
     refreshDashboardData()
   }, [activeView])
 
+  // Columns may have changed in another view (or through the AI
+  // Assistant) since the app loaded them.
+  useEffect(() => {
+    if (activeView !== 'dashboard') {
+      return
+    }
+
+    refreshColumns().catch((refreshError) => {
+      console.error(
+        'Failed to refresh board columns:',
+        refreshError
+      )
+    })
+  }, [activeView, refreshColumns])
+
   useEffect(() => {
     if (activeView !== 'dashboard') {
       return
@@ -367,7 +389,7 @@ function MainContent({
   }
 
   const openTasks = tasks.filter(
-    (task) => task.status !== 'completed'
+    (task) => getTaskCategory(task) !== 'completed'
   ).length
 
   const savedTrackedMinutes = timeEntries.reduce(
@@ -503,7 +525,7 @@ function MainContent({
     .slice(0, 3)
 
   const activeTasks = tasks
-    .filter((task) => task.status !== 'completed')
+    .filter((task) => getTaskCategory(task) !== 'completed')
     .slice(0, 2)
 
   const activeProjects = projects
@@ -747,6 +769,20 @@ function MainContent({
     ) {
       refreshActiveTimer()
     }
+
+    // Likewise for actions that add board columns, so every view shows
+    // the new columns at once.
+    if (
+      COLUMN_ACTION_TYPES.includes(updatedAction.type) &&
+      updatedAction.status === 'executed'
+    ) {
+      refreshColumns().catch((refreshError) => {
+        console.error(
+          'Failed to refresh board columns:',
+          refreshError
+        )
+      })
+    }
   }
 
   const availableWidgets =
@@ -936,8 +972,19 @@ function MainContent({
                         )}
                       </div>
 
-                      <span className="project-status">
-                        {task.status}
+                      <span
+                        className="project-status"
+                        style={
+                          getTaskColumn(task)
+                            ? {
+                                color:
+                                  getTaskColumn(task).color,
+                              }
+                            : undefined
+                        }
+                      >
+                        {getTaskColumn(task)?.name ||
+                          'No column'}
                       </span>
                     </div>
                   ))}
@@ -1141,7 +1188,8 @@ function MainContent({
         const inProgressTimelineTasks =
           timelineEligibleTasks
             .filter(
-              (task) => task.status === 'in-progress'
+              (task) =>
+                getTaskCategory(task) === 'in-progress'
             )
             .sort(sortByLatestTimelineDateDescending)
             .slice(0, 7)
@@ -1154,7 +1202,7 @@ function MainContent({
             ? timelineEligibleTasks
                 .filter(
                   (task) =>
-                    task.status !== 'in-progress'
+                    getTaskCategory(task) !== 'in-progress'
                 )
                 .sort(
                   sortByLatestTimelineDateDescending
@@ -1289,14 +1337,18 @@ function MainContent({
                           startPosition
                       )
 
+                    // The bar takes the color of the task's column;
+                    // the group colors are only a fallback for a task
+                    // without one.
+                    const taskCategory =
+                      getTaskCategory(task)
                     const statusClass =
-                      task.status ===
-                      'completed'
+                      getTaskColumn(task)?.color ||
+                      (taskCategory === 'completed'
                         ? '#8fbfa5'
-                        : task.status ===
-                            'in-progress'
+                        : taskCategory === 'in-progress'
                           ? '#1688ff'
-                          : '#7f8b98'
+                          : '#7f8b98')
 
                     return (
                       <div

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')
 const Task = require('../models/Task')
 const Project = require('../models/Project')
+const BoardColumn = require('../models/BoardColumn')
 const Note = require('../models/Note')
 const Folder = require('../models/Folder')
 const File = require('../models/File')
@@ -168,7 +169,8 @@ async function getProjectDeletePreview(userId, projectId) {
 // project that still has tasks, notes, folders or files -- the caller
 // must remove those first, so nothing is ever cascade-deleted. When the
 // project is empty, deletes it along with any TimeEntries still pointing
-// at it (time logged directly on the project, with no task), and resets
+// at it (time logged directly on the project, with no task) and its board
+// columns, and resets
 // any saved view (Tasks/Time/Timeline/Reports) that had this project
 // selected back to "no project selected" -- all in one transaction.
 // Returns { error } if the project does not exist or does not belong to
@@ -239,6 +241,13 @@ async function deleteProject(userId, projectId) {
 
       await Project.deleteOne(
         { _id: project._id, userId },
+        { session }
+      )
+
+      // The project's board columns go with it; the project has no tasks
+      // left at this point, so nothing still points at them.
+      await BoardColumn.deleteMany(
+        { userId, projectId: project._id },
         { session }
       )
 

@@ -5,12 +5,18 @@ import { getTimeEntries } from '../../api/timeEntries'
 import { getTimeline, saveTimeline } from '../../api/timeline'
 import HoverTooltip from '../../components/Tooltip/HoverTooltip'
 import { getTooltipPosition } from '../../components/Tooltip/tooltipPosition'
+import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
 import './Timeline.css'
 
 const DAY_WIDTH = 64
 const NO_PROJECT = 'no-project'
 
 function Timeline() {
+  // A task's status is its board column: its row and bar show the
+  // column's name and color. The status-* class (from the column's group)
+  // is only the fallback color for a task without a column.
+  const { getTaskColumn, getTaskCategory, refreshColumns } =
+    useBoardColumns()
   const [tasks, setTasks] = useState([])
   const [projects, setProjects] = useState([])
   const [timeEntries, setTimeEntries] = useState([])
@@ -87,6 +93,13 @@ function Timeline() {
   useEffect(() => {
     loadData()
   }, [])
+
+  // Columns may have changed in another view since the app loaded them.
+  useEffect(() => {
+    refreshColumns().catch((refreshError) => {
+      setError(refreshError.message)
+    })
+  }, [refreshColumns])
 
   useEffect(() => {
     if (projects.length === 0) {
@@ -504,16 +517,21 @@ function Timeline() {
     return `${hours} h ${remainingMinutes} min`
   }
 
-  function getStatusLabel(status) {
-    if (status === 'in-progress') {
-      return 'Started'
-    }
+  // The task's status as shown: its column's name, with the column color.
+  function renderTaskStatus(task) {
+    const column = getTaskColumn(task)
 
-    if (status === 'completed') {
-      return 'Completed'
-    }
-
-    return 'Added'
+    return (
+      <span className="timeline-status-label">
+        {column && (
+          <span
+            className="timeline-status-dot"
+            style={{ backgroundColor: column.color }}
+          />
+        )}
+        {column ? column.name : 'No column'}
+      </span>
+    )
   }
 
   function getTaskIndent(task) {
@@ -546,6 +564,11 @@ function Timeline() {
     return (
       <div className="timeline-tooltip">
         <strong>{task.title}</strong>
+
+        <div className="timeline-tooltip-row">
+          <span>Status</span>
+          {renderTaskStatus(task)}
+        </div>
 
         <div className="timeline-tooltip-row">
           <span>Started</span>
@@ -795,9 +818,7 @@ function Timeline() {
                         </div>
 
                         <span className="timeline-task-status">
-                          {getStatusLabel(
-                            task.status
-                          )}
+                          {renderTaskStatus(task)}
                         </span>
                       </div>
 
@@ -827,7 +848,17 @@ function Timeline() {
                             </span>
 
                             <div
-                              className={`timeline-task-bar status-${task.status}`}
+                              className={`timeline-task-bar status-${getTaskCategory(
+                                task
+                              )}`}
+                              style={
+                                getTaskColumn(task)
+                                  ? {
+                                      backgroundColor:
+                                        getTaskColumn(task).color,
+                                    }
+                                  : undefined
+                              }
                               onMouseEnter={(event) =>
                                 showTooltip(task, event)
                               }

@@ -372,7 +372,7 @@ function CalendarWidget({ onViewAll }) {
                 type="button"
                 className={`calendar-task-marker ${taskMarkerVariantClassName(
                   item.kind,
-                  item.task.status
+                  item.task.category
                 )}`}
                 onClick={(domEvent) =>
                   domEvent.preventDefault()

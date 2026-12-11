@@ -13,14 +13,26 @@ import {
 } from '../../api/tasksView'
 import { getTimeEntries } from '../../api/timeEntries'
 import { useTimeTracker } from '../../components/TimeTracker/TimeTracker'
+import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
+import ColumnSettingsDialog from '../../components/BoardColumns/ColumnSettingsDialog'
+import ColumnDeleteDialog from '../../components/BoardColumns/ColumnDeleteDialog'
+import BoardColumnsManager from '../../components/BoardColumns/BoardColumnsManager'
 import { formatTimerTime } from '../../utils/formatTimerTime'
-import {
-  resolveTaskStatusDates,
-  statusAfterCompletedDateChange,
-} from '../../utils/taskStatusDates'
+import { resolveTaskStatusDates } from '../../utils/taskStatusDates'
+import { taskCategoryLabel } from '../../utils/taskCategories'
 import './Task.css'
 
 const NO_PROJECT = 'no-project'
+
+// Task cards and board columns are both dragged with HTML5 drag and drop
+// on the same board; each sets its own data type, so a drop target can tell
+// them apart and never mixes the two.
+const TASK_DRAG_TYPE = 'application/x-kreniter-task'
+const COLUMN_DRAG_TYPE = 'application/x-kreniter-column'
+
+function hasDragType(event, type) {
+  return Array.from(event.dataTransfer.types || []).includes(type)
+}
 
 function Task() {
   const {
@@ -35,6 +47,17 @@ function Task() {
     error: timerError,
     timeEntriesVersion,
   } = useTimeTracker()
+
+  const {
+    getColumnsForProject,
+    getTaskCategory,
+    refreshColumns,
+    createColumn,
+    createDefaultColumns,
+    updateColumn,
+    reorderColumns,
+    deleteColumn,
+  } = useBoardColumns()
 
   const [tasks, setTasks] = useState([])
   const [projects, setProjects] = useState([])
@@ -56,7 +79,7 @@ function Task() {
   const [projectId, setProjectId] = useState('')
   const [parentTaskId, setParentTaskId] = useState('')
   const [estimatedHours, setEstimatedHours] = useState('')
-  const [status, setStatus] = useState('todo')
+  const [columnId, setColumnId] = useState('')
   const [priority, setPriority] = useState('medium')
   const [startDate, setStartDate] = useState('')
   const [completedDate, setCompletedDate] = useState('')
@@ -64,7 +87,18 @@ function Task() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [draggedTask, setDraggedTask] = useState(null)
-  const [dragOverStatus, setDragOverStatus] = useState(null)
+  const [dragOverColumnId, setDragOverColumnId] =
+    useState(null)
+  const [draggedColumnId, setDraggedColumnId] =
+    useState(null)
+  const [columnDialog, setColumnDialog] = useState(null)
+  const [columnsManagerOpen, setColumnsManagerOpen] =
+    useState(false)
+  const [deleteReturnsToManager, setDeleteReturnsToManager] =
+    useState(false)
+  const [columnToDelete, setColumnToDelete] = useState(null)
+  const [columnSaving, setColumnSaving] = useState(false)
+  const [columnNotice, setColumnNotice] = useState('')
 
   async function loadData() {
     try {
@@ -140,6 +174,14 @@ function Task() {
     loadData()
   }, [])
 
+  // Columns are re-read whenever the Tasks view opens, since another view
+  // (or the AI Assistant) may have created or changed them.
+  useEffect(() => {
+    refreshColumns().catch((refreshError) => {
+      setError(refreshError.message)
+    })
+  }, [refreshColumns])
+
   useEffect(() => {
     if (!tasksViewLoaded || !selectedProjectId) {
       return
@@ -214,7 +256,7 @@ function Task() {
     setProjectId('')
     setParentTaskId('')
     setEstimatedHours('')
-    setStatus('todo')
+    setColumnId('')
     setPriority('medium')
     setStartDate('')
     setCompletedDate('')
@@ -223,12 +265,27 @@ function Task() {
     setShowForm(false)
   }
 
+  // Same rule as the backend (pickColumnForCategory): the first column
+  // with the given category, or else the board's first column.
+  function pickColumnForCategory(columns, category) {
+    return (
+      columns.find((column) => column.category === category) ||
+      columns[0] ||
+      null
+    )
+  }
+
   function startCreate() {
     resetForm()
-    setProjectId(
+
+    const nextProjectId =
       selectedProjectId === NO_PROJECT
         ? ''
         : selectedProjectId
+
+    setProjectId(nextProjectId)
+    setColumnId(
+      getColumnsForProject(nextProjectId)[0]?._id || ''
     )
     setShowForm(true)
   }
@@ -262,7 +319,22 @@ function Task() {
         : ''
     )
 
-    setStatus(task.status || 'todo')
+    const taskColumns = getColumnsForProject(
+      getTaskProjectId(task)
+    )
+
+    setColumnId(
+      taskColumns.some(
+        (column) =>
+          String(column._id) === String(task.columnId)
+      )
+        ? String(task.columnId)
+        : pickColumnForCategory(
+            taskColumns,
+            getTaskCategory(task)
+          )
+            ?._id || ''
+    )
     setPriority(task.priority || 'medium')
 
     setStartDate(formatDateInput(task.startDate))
@@ -304,12 +376,30 @@ function Task() {
       return
     }
 
+    const selectedColumn = formColumns.find(
+      (column) => String(column._id) === String(columnId)
+    )
+
+    if (!selectedColumn) {
+      setError(
+        "Choose a column. If the project has no columns, create them on the project's task board first."
+      )
+      return
+    }
+
     try {
       setSaving(true)
       setError('')
 
+      // The column is the task's status. The backend derives the dates
+      // from the column's category; they are resolved here too only so
+      // the request already matches what will be saved.
       const resolvedDates = resolveTaskStatusDates(
-        { status, startDate, completedDate },
+        {
+          status: selectedColumn.category,
+          startDate,
+          completedDate,
+        },
         getTodayDate()
       )
 
@@ -318,12 +408,12 @@ function Task() {
         description: description.trim(),
         projectId: projectId || null,
         parentTaskId: parentTaskId || null,
+        columnId: selectedColumn._id,
         estimatedMinutes: normalizedHours
           ? Math.round(
               Number(normalizedHours) * 60
             )
           : 0,
-        status: resolvedDates.status,
         priority,
         startDate: resolvedDates.startDate,
         completedDate: resolvedDates.completedDate,
@@ -348,16 +438,20 @@ function Task() {
     }
   }
 
-  // Filling the Completed date field marks the task Completed; clearing it
-  // while the task was Completed drops it back to In progress, so the
-  // Status field always shows what will actually be saved.
-  function handleCompletedDateChange(event) {
-    const nextCompletedDate = event.target.value
+  // The completed date only exists for tasks in a completed-category
+  // column, so choosing any other column clears it (the backend would
+  // clear it anyway) and the field stays disabled until a completed
+  // column is chosen again.
+  function handleFormColumnChange(nextColumnId, columns = formColumns) {
+    setColumnId(nextColumnId)
 
-    setCompletedDate(nextCompletedDate)
-    setStatus(
-      statusAfterCompletedDateChange(status, nextCompletedDate)
+    const nextColumn = columns.find(
+      (column) => String(column._id) === String(nextColumnId)
     )
+
+    if (nextColumn?.category !== 'completed') {
+      setCompletedDate('')
+    }
   }
 
   function handleDelete(task) {
@@ -408,16 +502,29 @@ function Task() {
     }
   }
 
-  async function handleStatusChange(
+  // Moves a task to another column of its own board (card menu or drag and
+  // drop). The column is the task's status; its dates follow the new
+  // column's category.
+  async function handleColumnChange(
     task,
-    newStatus
+    newColumnId
   ) {
+    const newColumn = getColumnsForProject(
+      getTaskProjectId(task)
+    ).find(
+      (column) => String(column._id) === String(newColumnId)
+    )
+
+    if (!newColumn) {
+      return
+    }
+
     try {
       setError('')
 
       const resolvedDates = resolveTaskStatusDates(
         {
-          status: newStatus,
+          status: newColumn.category,
           startDate: task.startDate,
           completedDate: task.completedDate,
         },
@@ -432,9 +539,9 @@ function Task() {
           projectId: task.projectId || null,
           parentTaskId:
             task.parentTaskId || null,
+          columnId: newColumn._id,
           estimatedMinutes:
             task.estimatedMinutes || 0,
-          status: resolvedDates.status,
           priority: task.priority || 'medium',
           startDate: resolvedDates.startDate,
           completedDate: resolvedDates.completedDate,
@@ -457,30 +564,120 @@ function Task() {
   function handleTaskDragStart(event, task) {
     setDraggedTask(task)
     event.dataTransfer.effectAllowed = 'move'
-    event.dataTransfer.setData('text/plain', task._id)
+    event.dataTransfer.setData(TASK_DRAG_TYPE, task._id)
   }
 
   function handleTaskDragEnd() {
     setDraggedTask(null)
-    setDragOverStatus(null)
+    setDragOverColumnId(null)
   }
 
-  function handleTaskDragOver(event, status) {
+  // Column reordering, the same HTML5 drag and drop as the dashboard's
+  // widgets (moveWidget): dragging starts from the column header, and
+  // dropping on another column puts the dragged one in its place.
+  function handleColumnDragStart(event, column) {
+    setDraggedColumnId(String(column._id))
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData(COLUMN_DRAG_TYPE, column._id)
+  }
+
+  function handleColumnDragEnd() {
+    setDraggedColumnId(null)
+    setDragOverColumnId(null)
+  }
+
+  function handleColumnAreaDragOver(event, column) {
+    const isTask = hasDragType(event, TASK_DRAG_TYPE)
+    const isColumn = hasDragType(event, COLUMN_DRAG_TYPE)
+
+    if (!isTask && !isColumn) {
+      return
+    }
+
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
-    setDragOverStatus(status)
+    setDragOverColumnId(String(column._id))
   }
 
-  async function handleTaskDrop(event, newStatus) {
-    event.preventDefault()
-    setDragOverStatus(null)
+  async function saveColumnOrder(columnIds) {
+    try {
+      setError('')
+      await reorderColumns(boardProjectId, columnIds)
+    } catch (reorderError) {
+      setError(reorderError.message)
+    }
+  }
 
-    if (!draggedTask || draggedTask.status === newStatus) {
+  function moveColumnTo(draggedId, targetId) {
+    const ids = boardColumns.map((column) => String(column._id))
+    const draggedIndex = ids.indexOf(String(draggedId))
+    const targetIndex = ids.indexOf(String(targetId))
+
+    if (
+      draggedIndex === -1 ||
+      targetIndex === -1 ||
+      draggedIndex === targetIndex
+    ) {
+      return
+    }
+
+    const [moved] = ids.splice(draggedIndex, 1)
+    ids.splice(targetIndex, 0, moved)
+
+    saveColumnOrder(ids)
+  }
+
+  // Move left / Move right in the column settings, for keyboard use.
+  function moveColumnBy(column, offset) {
+    const ids = boardColumns.map((item) => String(item._id))
+    const index = ids.indexOf(String(column._id))
+    const targetIndex = index + offset
+
+    if (
+      index === -1 ||
+      targetIndex < 0 ||
+      targetIndex >= ids.length
+    ) {
+      return
+    }
+
+    moveColumnTo(ids[index], ids[targetIndex])
+  }
+
+  async function handleColumnAreaDrop(event, column) {
+    if (hasDragType(event, COLUMN_DRAG_TYPE)) {
+      event.preventDefault()
+      setDragOverColumnId(null)
+
+      const draggedId = event.dataTransfer.getData(
+        COLUMN_DRAG_TYPE
+      )
+
+      setDraggedColumnId(null)
+
+      if (draggedId) {
+        moveColumnTo(draggedId, column._id)
+      }
+
+      return
+    }
+
+    if (!hasDragType(event, TASK_DRAG_TYPE)) {
+      return
+    }
+
+    event.preventDefault()
+    setDragOverColumnId(null)
+
+    if (
+      !draggedTask ||
+      String(draggedTask.columnId) === String(column._id)
+    ) {
       setDraggedTask(null)
       return
     }
 
-    await handleStatusChange(draggedTask, newStatus)
+    await handleColumnChange(draggedTask, column._id)
     setDraggedTask(null)
   }
 
@@ -499,6 +696,159 @@ function Task() {
       String(selectedProjectId)
     )
   })
+
+  // The board shown is the selected project's (or the no-project board);
+  // the form's column menu lists the columns of the project chosen in the
+  // form, which can differ while a task is being moved.
+  const boardProjectId =
+    selectedProjectId === NO_PROJECT ? null : selectedProjectId
+  const boardColumns = getColumnsForProject(boardProjectId)
+  const formColumns = getColumnsForProject(projectId)
+  const formColumn = formColumns.find(
+    (column) => String(column._id) === String(columnId)
+  )
+
+  // Column dialogs opened from Manage columns return to it when they
+  // close, so several columns can be set up in one go.
+  function openColumnsManager() {
+    setColumnNotice('')
+    setColumnsManagerOpen(true)
+  }
+
+  function openCreateColumn(category) {
+    setColumnNotice('')
+    setColumnsManagerOpen(false)
+    setColumnDialog({
+      mode: 'create',
+      category,
+      fromManager: true,
+    })
+  }
+
+  function openColumnSettings(column, fromManager = false) {
+    setColumnNotice('')
+    setColumnsManagerOpen(false)
+    setColumnDialog({
+      mode: 'edit',
+      columnId: column._id,
+      fromManager,
+    })
+  }
+
+  function closeColumnsManager() {
+    setColumnsManagerOpen(false)
+  }
+
+  function openDeleteColumn(column) {
+    setDeleteReturnsToManager(Boolean(columnDialog?.fromManager))
+    setColumnDialog(null)
+    setColumnToDelete(column)
+  }
+
+  function closeDeleteColumn() {
+    if (deleteReturnsToManager) {
+      setColumnsManagerOpen(true)
+    }
+
+    setDeleteReturnsToManager(false)
+    setColumnToDelete(null)
+  }
+
+  function closeColumnDialog() {
+    if (columnDialog?.fromManager) {
+      setColumnsManagerOpen(true)
+    }
+
+    setColumnDialog(null)
+  }
+
+  async function handleUseDefaultColumns() {
+    try {
+      setColumnSaving(true)
+      setError('')
+      await createDefaultColumns(boardProjectId)
+    } catch (columnError) {
+      setError(columnError.message)
+    } finally {
+      setColumnSaving(false)
+    }
+  }
+
+  async function handleSaveColumn(fields) {
+    try {
+      setColumnSaving(true)
+      setError('')
+
+      if (columnDialog.mode === 'create') {
+        await createColumn({
+          projectId: boardProjectId,
+          ...fields,
+        })
+      } else {
+        const column = boardColumns.find(
+          (item) => item._id === columnDialog.columnId
+        )
+
+        await updateColumn(columnDialog.columnId, fields)
+
+        // A group change updates the dates of every task in the column
+        // on the server, so the tasks are re-read.
+        if (column && column.category !== fields.category) {
+          setTasks(await getTasks())
+        }
+      }
+
+      closeColumnDialog()
+    } catch (columnError) {
+      setError(columnError.message)
+    } finally {
+      setColumnSaving(false)
+    }
+  }
+
+  function getColumnTaskCount(column) {
+    return tasks.filter(
+      (task) => String(task.columnId) === String(column._id)
+    ).length
+  }
+
+  async function handleConfirmDeleteColumn(moveTo) {
+    if (!columnToDelete) {
+      return
+    }
+
+    try {
+      setColumnSaving(true)
+      setError('')
+
+      const result = await deleteColumn(
+        columnToDelete._id,
+        moveTo
+      )
+
+      if (result.movedTaskCount > 0) {
+        setTasks(await getTasks())
+      }
+
+      setColumnNotice(
+        result.hasCompletedColumn === false
+          ? "This board has no column in the Completed group, so its tasks can't be marked completed. Add one in Manage columns or move a column to the Completed group in its settings."
+          : ''
+      )
+      closeDeleteColumn()
+    } catch (columnError) {
+      setError(columnError.message)
+    } finally {
+      setColumnSaving(false)
+    }
+  }
+
+  const columnDialogColumn =
+    columnDialog?.mode === 'edit'
+      ? boardColumns.find(
+          (column) => column._id === columnDialog.columnId
+        )
+      : null
 
   function getProjectName(projectId) {
     const project = projects.find(
@@ -762,10 +1112,21 @@ function Task() {
     const isActive =
       isTaskBeingTracked(task)
 
+    const taskColumns = getColumnsForProject(
+      getTaskProjectId(task)
+    )
+
+    const taskColumn = taskColumns.find(
+      (column) =>
+        String(column._id) === String(task.columnId)
+    )
+
+    const taskCategory = getTaskCategory(task)
+
     return (
       <article
         key={task._id}
-        className={`task-item status-${task.status}`}
+        className={`task-item status-${taskCategory}`}
         draggable
         onDragStart={(event) =>
           handleTaskDragStart(event, task)
@@ -777,11 +1138,11 @@ function Task() {
             <h3>{task.title}</h3>
 
             <span
-              className={`task-status ${task.status}`}
+              className={`task-status ${taskCategory}`}
             >
-              {task.status === 'todo' && 'Added'}
-              {task.status === 'in-progress' && 'Started'}
-              {task.status === 'completed' && 'Completed'}
+              {taskColumn
+                ? taskColumn.name
+                : taskCategoryLabel(taskCategory)}
             </span>
 
             <span
@@ -863,15 +1224,27 @@ function Task() {
 
         <div className="task-actions">
           <select
-            value={task.status}
+            className="task-column-select"
+            value={taskColumn ? String(taskColumn._id) : ''}
             onChange={(event) =>
-              handleStatusChange(task, event.target.value)
+              handleColumnChange(task, event.target.value)
             }
             aria-label={`Change status for ${task.title}`}
           >
-            <option value="todo">Added</option>
-            <option value="in-progress">Started</option>
-            <option value="completed">Completed</option>
+            {!taskColumn && (
+              <option value="" disabled>
+                Choose column
+              </option>
+            )}
+
+            {taskColumns.map((column) => (
+              <option
+                key={column._id}
+                value={column._id}
+              >
+                {column.name}
+              </option>
+            ))}
           </select>
 
           {!activeTimer && (
@@ -989,6 +1362,12 @@ function Task() {
           className="tasks-create-button"
           type="button"
           onClick={startCreate}
+          disabled={boardColumns.length === 0}
+          title={
+            boardColumns.length === 0
+              ? 'Create board columns first'
+              : undefined
+          }
         >
           + New task
         </button>
@@ -1084,6 +1463,26 @@ function Task() {
                         setParentTaskId('')
                       }
                     }
+
+                    // Preselect the column the backend would pick for a
+                    // move (the first one with the same category, or the
+                    // first column); the user can still choose another.
+                    const nextColumns =
+                      getColumnsForProject(nextProjectId)
+
+                    const nextColumn = pickColumnForCategory(
+                      nextColumns,
+                      formColumn
+                        ? formColumn.category
+                        : editingTask
+                          ? getTaskCategory(editingTask)
+                          : 'todo'
+                    )
+
+                    handleFormColumnChange(
+                      nextColumn ? nextColumn._id : '',
+                      nextColumns
+                    )
                   }}
                 >
                   <option value="">
@@ -1156,25 +1555,38 @@ function Task() {
                 <span>Status</span>
 
                 <select
-                  value={status}
+                  id="task-form-status"
+                  value={columnId}
                   onChange={(event) =>
-                    setStatus(
+                    handleFormColumnChange(
                       event.target.value
                     )
                   }
+                  disabled={formColumns.length === 0}
+                  required
                 >
-                  <option value="todo">
-                    Added
-                  </option>
+                  {formColumns.length === 0 && (
+                    <option value="">
+                      No columns
+                    </option>
+                  )}
 
-                  <option value="in-progress">
-                    Started
-                  </option>
-
-                  <option value="completed">
-                    Completed
-                  </option>
+                  {formColumns.map((column) => (
+                    <option
+                      key={column._id}
+                      value={column._id}
+                    >
+                      {column.name}
+                    </option>
+                  ))}
                 </select>
+
+                {formColumns.length === 0 && (
+                  <small className="task-form-hint">
+                    This project has no board columns. Create
+                    them on its task board first.
+                  </small>
+                )}
               </label>
 
               <label>
@@ -1224,7 +1636,19 @@ function Task() {
                   className="task-date-input"
                   type="date"
                   value={completedDate}
-                  onChange={handleCompletedDateChange}
+                  onChange={(event) =>
+                    setCompletedDate(
+                      event.target.value
+                    )
+                  }
+                  disabled={
+                    formColumn?.category !== 'completed'
+                  }
+                  title={
+                    formColumn?.category !== 'completed'
+                      ? 'Only tasks in a Completed column have a completed date'
+                      : undefined
+                  }
                 />
               </label>
 
@@ -1271,7 +1695,7 @@ function Task() {
               <button
                 className="task-save-button"
                 type="submit"
-                disabled={saving}
+                disabled={saving || !formColumn}
               >
                 {saving
                   ? 'Saving...'
@@ -1293,73 +1717,127 @@ function Task() {
               ? 'TASK'
               : 'TASKS'}
           </span>
+
+          {boardColumns.length > 0 && (
+            <button
+              className="task-board-manage-columns"
+              type="button"
+              onClick={openColumnsManager}
+              disabled={columnSaving}
+            >
+              Manage columns
+            </button>
+          )}
         </div>
 
-        {projectTasks.length === 0 ? (
-          <div className="tasks-empty">
-            <h3>No tasks yet</h3>
+        {columnNotice && (
+          <div className="tasks-board-notice">
+            {columnNotice}
+          </div>
+        )}
+
+        {boardColumns.length === 0 ? (
+          <div className="tasks-empty tasks-board-empty">
+            <h3>No columns yet</h3>
 
             <p>
-              Create your first task to start tracking your work.
+              This board has no columns. Create columns before
+              adding tasks.
             </p>
+
+            <div className="tasks-board-empty-actions">
+              <button
+                className="tasks-default-columns-button"
+                type="button"
+                onClick={handleUseDefaultColumns}
+                disabled={columnSaving}
+              >
+                Use default columns
+              </button>
+
+              <button
+                className="tasks-add-column-button"
+                type="button"
+                onClick={openColumnsManager}
+                disabled={columnSaving}
+              >
+                Set up columns
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="task-board">
-            {[
-              {
-                status: 'todo',
-                title: 'Not started',
-              },
-              {
-                status: 'in-progress',
-                title: 'In progress',
-              },
-              {
-                status: 'completed',
-                title: 'Completed',
-              },
-            ].map((column) => {
+          <div
+            className="task-board"
+            style={{
+              '--task-board-columns': boardColumns.length,
+            }}
+          >
+            {boardColumns.map((column) => {
               const columnTasks = projectTasks.filter(
-                (task) => task.status === column.status
+                (task) =>
+                  String(task.columnId) ===
+                  String(column._id)
               )
 
               return (
                 <section
-                  key={column.status}
+                  key={column._id}
+                  data-column-id={column._id}
+                  data-column-category={column.category}
                   className={`task-column ${
-                    dragOverStatus === column.status
+                    dragOverColumnId === String(column._id)
                       ? 'task-column-drag-over'
                       : ''
+                  } ${
+                    draggedColumnId === String(column._id)
+                      ? 'task-column-dragging'
+                      : ''
                   }`}
+                  style={{
+                    '--task-column-color': column.color,
+                  }}
                   onDragOver={(event) =>
-                    handleTaskDragOver(
-                      event,
-                      column.status
-                    )
+                    handleColumnAreaDragOver(event, column)
                   }
                   onDrop={(event) =>
-                    handleTaskDrop(
-                      event,
-                      column.status
-                    )
+                    handleColumnAreaDrop(event, column)
                   }
                   onDragLeave={(event) => {
                     if (
                       event.currentTarget ===
                       event.target
                     ) {
-                      setDragOverStatus(null)
+                      setDragOverColumnId(null)
                     }
                   }}
                 >
-                  <div className="task-column-header">
+                  <div
+                    className="task-column-header"
+                    draggable
+                    onDragStart={(event) =>
+                      handleColumnDragStart(event, column)
+                    }
+                    onDragEnd={handleColumnDragEnd}
+                    title="Drag to reorder columns"
+                  >
                     <div>
-                      <h3>{column.title}</h3>
+                      <h3>{column.name}</h3>
                     </div>
 
                     <span className="task-column-count">
                       {columnTasks.length}
                     </span>
+
+                    <button
+                      className="task-column-settings-button"
+                      type="button"
+                      onClick={() =>
+                        openColumnSettings(column)
+                      }
+                      aria-label={`Settings for column ${column.name}`}
+                    >
+                      ⋯
+                    </button>
                   </div>
 
                   <div className="task-column-list">
@@ -1379,6 +1857,51 @@ function Task() {
           </div>
         )}
       </section>
+
+      {columnsManagerOpen && (
+        <BoardColumnsManager
+          boardColumns={boardColumns}
+          onClose={closeColumnsManager}
+          onAddColumn={openCreateColumn}
+          onOpenColumn={(column) =>
+            openColumnSettings(column, true)
+          }
+        />
+      )}
+
+      {columnDialog &&
+        (columnDialog.mode === 'create' ||
+          columnDialogColumn) && (
+          <ColumnSettingsDialog
+            key={columnDialog.columnId || 'create'}
+            mode={columnDialog.mode}
+            column={columnDialogColumn}
+            category={columnDialog.category}
+            boardColumns={boardColumns}
+            saving={columnSaving}
+            onCancel={closeColumnDialog}
+            onSave={handleSaveColumn}
+            onMove={(offset) =>
+              moveColumnBy(columnDialogColumn, offset)
+            }
+            onDelete={() =>
+              openDeleteColumn(columnDialogColumn)
+            }
+          />
+        )}
+
+      {columnToDelete && (
+        <ColumnDeleteDialog
+          column={columnToDelete}
+          otherColumns={boardColumns.filter(
+            (column) => column._id !== columnToDelete._id
+          )}
+          taskCount={getColumnTaskCount(columnToDelete)}
+          deleting={columnSaving}
+          onCancel={closeDeleteColumn}
+          onConfirm={handleConfirmDeleteColumn}
+        />
+      )}
 
       {taskToDelete && (
         <div

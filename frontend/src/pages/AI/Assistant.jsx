@@ -19,10 +19,13 @@ import {
 } from '../../api/ai'
 import { useTimeTracker } from '../../components/TimeTracker/TimeTracker'
 import { TIMER_ACTION_TYPES } from '../../utils/timerActionTypes'
+import { COLUMN_ACTION_TYPES } from '../../utils/taskCategories'
+import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
 import './Assistant.css'
 
 function Assistant() {
   const { refreshActiveTimer } = useTimeTracker()
+  const { refreshColumns } = useBoardColumns()
   const [conversations, setConversations] = useState([])
   const [activeConversation, setActiveConversation] = useState(null)
   const [messages, setMessages] = useState([])
@@ -471,6 +474,20 @@ function Assistant() {
       updatedAction.status === 'executed'
     ) {
       refreshActiveTimer()
+    }
+
+    // Likewise for actions that add board columns, so every view shows
+    // the new columns at once.
+    if (
+      COLUMN_ACTION_TYPES.includes(updatedAction.type) &&
+      updatedAction.status === 'executed'
+    ) {
+      refreshColumns().catch((refreshError) => {
+        console.error(
+          'Failed to refresh board columns:',
+          refreshError
+        )
+      })
     }
   }
 

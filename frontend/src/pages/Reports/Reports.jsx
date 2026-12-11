@@ -7,6 +7,7 @@ import {
   getReportsView,
   saveReportsView,
 } from '../../api/reportsView'
+import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
 import './Reports.css'
 
 function formatDuration(minutes) {
@@ -55,6 +56,14 @@ function getProjectId(value) {
 }
 
 function Reports() {
+  // A task's status is its board column: the overview counts tasks per
+  // column of the project, and "completed" means a Completed-group column.
+  const {
+    getColumnsForProject,
+    getTaskColumn,
+    getTaskCategory,
+    refreshColumns,
+  } = useBoardColumns()
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
   const [timeEntries, setTimeEntries] = useState([])
@@ -125,6 +134,13 @@ function Reports() {
 
     loadData()
   }, [])
+
+  // Columns may have changed in another view since the app loaded them.
+  useEffect(() => {
+    refreshColumns().catch((refreshError) => {
+      setError(refreshError.message)
+    })
+  }, [refreshColumns])
 
   useEffect(() => {
     if (
@@ -200,21 +216,26 @@ function Reports() {
 
   const completedTasks = useMemo(() => {
     return projectTasks.filter(
-      (task) => task.status === 'completed'
+      (task) => getTaskCategory(task) === 'completed'
     ).length
-  }, [projectTasks])
+  }, [projectTasks, getTaskCategory])
 
-  const inProgressTasks = useMemo(() => {
-    return projectTasks.filter(
-      (task) => task.status === 'in-progress'
-    ).length
-  }, [projectTasks])
+  // Task counts per column of the selected project, in board order.
+  const columnCounts = useMemo(() => {
+    const counts = new Map()
 
-  const todoTasks = useMemo(() => {
-    return projectTasks.filter(
-      (task) => task.status === 'todo'
-    ).length
-  }, [projectTasks])
+    projectTasks.forEach((task) => {
+      const key = String(task.columnId || '')
+      counts.set(key, (counts.get(key) || 0) + 1)
+    })
+
+    return getColumnsForProject(selectedProjectId).map(
+      (column) => ({
+        column,
+        count: counts.get(String(column._id)) || 0,
+      })
+    )
+  }, [projectTasks, selectedProjectId, getColumnsForProject])
 
   const datedTasks = useMemo(() => {
     return projectTasks.filter(
@@ -422,26 +443,38 @@ function Reports() {
                 </span>
               </div>
 
-              <div className="reports-status-grid">
-                <div className="reports-status-item">
-                  <span>To do</span>
-                  <strong>{todoTasks}</strong>
+              {columnCounts.length === 0 ? (
+                <div className="reports-empty-row">
+                  This project has no board columns.
                 </div>
-
-                <div className="reports-status-item">
-                  <span>In progress</span>
-                  <strong>
-                    {inProgressTasks}
-                  </strong>
+              ) : (
+                <div className="reports-status-grid">
+                  {columnCounts.map(({ column, count }) => (
+                    <div
+                      className="reports-status-item"
+                      key={column._id}
+                      data-column-id={column._id}
+                      data-column-category={column.category}
+                    >
+                      <span
+                        className="reports-status-label"
+                        title={column.name}
+                      >
+                        <span
+                          className="reports-status-dot"
+                          style={{
+                            backgroundColor: column.color,
+                          }}
+                        />
+                        <span className="reports-status-name">
+                          {column.name}
+                        </span>
+                      </span>
+                      <strong>{count}</strong>
+                    </div>
+                  ))}
                 </div>
-
-                <div className="reports-status-item">
-                  <span>Completed</span>
-                  <strong>
-                    {completedTasks}
-                  </strong>
-                </div>
-              </div>
+              )}
 
               {projectTasks.length === 0 ? (
                 <div className="reports-empty-row">
@@ -449,7 +482,10 @@ function Reports() {
                 </div>
               ) : (
                 <div className="reports-task-list">
-                  {projectTasks.map((task) => (
+                  {projectTasks.map((task) => {
+                    const column = getTaskColumn(task)
+
+                    return (
                     <div
                       className="reports-task-row"
                       key={task._id}
@@ -468,10 +504,22 @@ function Reports() {
 
                       <div className="reports-task-meta">
                         <span
-                          className={`reports-task-status reports-task-status-${task.status || 'todo'}`}
+                          className={`reports-task-status reports-task-status-${getTaskCategory(
+                            task
+                          )}`}
                         >
-                          {task.status ||
-                            'todo'}
+                          {column && (
+                            <span
+                              className="reports-status-dot"
+                              style={{
+                                backgroundColor:
+                                  column.color,
+                              }}
+                            />
+                          )}
+                          {column
+                            ? column.name
+                            : 'No column'}
                         </span>
 
                         <span>
@@ -487,7 +535,8 @@ function Reports() {
                         </span>
                       </div>
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </section>

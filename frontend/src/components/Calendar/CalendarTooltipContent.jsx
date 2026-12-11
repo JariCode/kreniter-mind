@@ -1,5 +1,5 @@
-import { statusLabel } from './calendarItems'
 import { formatShortDate, formatWeekdayDate } from './calendarDates'
+import { taskCategoryLabel } from '../../utils/taskCategories'
 
 const DESCRIPTION_TRUNCATE_LENGTH = 140
 
@@ -52,7 +52,15 @@ export function TaskTooltipContent({ task, projectName, kind }) {
 
       <div className="calendar-tooltip-row">
         <span>Status</span>
-        <span>{statusLabel(task.status)}</span>
+        <span className="calendar-tooltip-status">
+          {task.columnColor && (
+            <span
+              className="calendar-tooltip-status-dot"
+              style={{ backgroundColor: task.columnColor }}
+            />
+          )}
+          {task.columnName || taskCategoryLabel(task.category)}
+        </span>
       </div>
 
       {task.startDate && (

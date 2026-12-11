@@ -9,6 +9,11 @@ const {
   getProjectDeletePreview,
   deleteProject,
 } = require('../utils/deleteActions')
+const {
+  DEFAULT_COLUMNS,
+  validateNewBoardColumns,
+  createBoardColumns,
+} = require('../utils/boardColumns')
 
 const router = express.Router()
 
@@ -72,14 +77,65 @@ router.post(
         })
       }
 
-      const project = await Project.create({
-        userId: req.user._id,
-        name: req.body.name,
-        description: req.body.description,
-        repositoryUrl: urlValidation.repositoryUrl,
-        status: req.body.status,
-        color: req.body.color,
-      })
+      // columns: 'default' for To Do / Doing / Done (one per group), a
+      // list of { name, color, category } for the user's own columns (each
+      // in the group it was added under), or [] / absent to leave the
+      // board empty.
+      let boardColumns = []
+
+      if (req.body.columns === 'default') {
+        boardColumns = DEFAULT_COLUMNS
+      } else if (
+        req.body.columns !== undefined &&
+        req.body.columns !== null
+      ) {
+        const columnValidation = validateNewBoardColumns(
+          req.body.columns
+        )
+
+        if (columnValidation.error) {
+          return res.status(400).json({
+            error: columnValidation.error,
+          })
+        }
+
+        boardColumns = columnValidation.columns
+      }
+
+      // The project and its columns are created together, so a project
+      // never ends up with only part of the columns the user chose.
+      const session = await mongoose.startSession()
+
+      let project = null
+
+      try {
+        await session.withTransaction(async () => {
+          const [createdProject] = await Project.create(
+            [
+              {
+                userId: req.user._id,
+                name: req.body.name,
+                description: req.body.description,
+                repositoryUrl: urlValidation.repositoryUrl,
+                status: req.body.status,
+                color: req.body.color,
+              },
+            ],
+            { session }
+          )
+
+          await createBoardColumns(
+            req.user._id,
+            createdProject._id,
+            boardColumns,
+            session
+          )
+
+          project = createdProject
+        })
+      } finally {
+        await session.endSession()
+      }
 
       res.status(201).json(project)
     } catch (error) {

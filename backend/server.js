@@ -12,6 +12,7 @@ const sanitize = require('./middleware/sanitize')
 
 const projectRoutes = require('./routes/projectRoutes')
 const taskRoutes = require('./routes/taskRoutes')
+const boardColumnRoutes = require('./routes/boardColumnRoutes')
 const noteRoutes = require('./routes/noteRoutes')
 const timeEntryRoutes = require('./routes/timeEntryRoutes')
 const userRoutes = require('./routes/userRoutes')
@@ -140,6 +141,7 @@ app.get('/api/health', (req, res) => {
 // Routes
 app.use('/api/projects', authMiddleware, projectRoutes)
 app.use('/api/tasks', authMiddleware, taskRoutes)
+app.use('/api/board-columns', authMiddleware, boardColumnRoutes)
 app.use('/api/notes', authMiddleware, noteRoutes)
 app.use('/api/time-entries', authMiddleware, timeEntryRoutes)
 app.use('/api/users', authMiddleware, userRoutes)

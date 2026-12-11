@@ -5,13 +5,16 @@ const Project = require('../models/Project')
 const validateStringFields = require('../middleware/validateStringFields')
 const { wouldCreateParentCycle } = require('../utils/taskParentCycle')
 const {
-  cascadeProjectToSubtasks,
+  saveTaskAndCascadeProject,
 } = require('../utils/taskProjectCascade')
 const {
   getTaskDeletePreview,
   deleteTask,
 } = require('../utils/deleteActions')
-const { resolveTaskStatusDates } = require('../utils/taskStatusDates')
+const {
+  resolveColumnForTaskWrite,
+  taskFieldsForColumn,
+} = require('../utils/boardColumns')
 const { getTodayDateOnly } = require('../utils/currentDateTime')
 
 const router = express.Router()
@@ -98,9 +101,27 @@ router.post(
         }
       }
 
-      const resolvedDates = resolveTaskStatusDates(
+      // A task's status is its column (there is no separate status field;
+      // the dates follow the column's category). Without a requested column the task goes
+      // to the board's first column, and with no columns at all it can't
+      // be created (409).
+      const placement = await resolveColumnForTaskWrite(
+        req.user._id,
         {
-          status: req.body.status,
+          requestedColumnId: req.body.columnId,
+          projectId: req.body.projectId || null,
+        }
+      )
+
+      if (placement.error) {
+        return res.status(placement.status).json({
+          error: placement.error,
+        })
+      }
+
+      const columnFields = taskFieldsForColumn(
+        placement.column,
+        {
           startDate: req.body.startDate,
           completedDate: req.body.completedDate,
         },
@@ -111,12 +132,12 @@ router.post(
         userId: req.user._id,
         projectId: req.body.projectId,
         parentTaskId: req.body.parentTaskId,
+        columnId: columnFields.columnId,
         title: req.body.title,
         description: req.body.description,
-        status: resolvedDates.status,
         priority: req.body.priority,
-        startDate: resolvedDates.startDate,
-        completedDate: resolvedDates.completedDate,
+        startDate: columnFields.startDate,
+        completedDate: columnFields.completedDate,
         dueDate: req.body.dueDate,
         estimatedMinutes: req.body.estimatedMinutes,
       })
@@ -206,42 +227,57 @@ router.patch(
         }
       }
 
-      const resolvedDates = resolveTaskStatusDates(
+      // A column chosen by the user always wins; otherwise the task keeps
+      // its column, or (moving to another project) lands in the target
+      // board's first column of the same category. Moving to a project
+      // without columns is refused (409) before anything is written.
+      const placement = await resolveColumnForTaskWrite(
+        req.user._id,
         {
-          status: req.body.status,
+          requestedColumnId: req.body.columnId,
+          projectId: req.body.projectId || null,
+          currentTask: task,
+        }
+      )
+
+      if (placement.error) {
+        return res.status(placement.status).json({
+          error: placement.error,
+        })
+      }
+
+      const today = getTodayDateOnly()
+
+      const columnFields = taskFieldsForColumn(
+        placement.column,
+        {
           startDate: req.body.startDate,
           completedDate: req.body.completedDate,
         },
-        getTodayDateOnly()
+        today
       )
 
       const previousProjectId = task.projectId
 
       task.projectId = req.body.projectId
       task.parentTaskId = req.body.parentTaskId
+      task.columnId = columnFields.columnId
       task.title = req.body.title
       task.description = req.body.description
-      task.status = resolvedDates.status
       task.priority = req.body.priority
-      task.startDate = resolvedDates.startDate
-      task.completedDate = resolvedDates.completedDate
+      task.startDate = columnFields.startDate
+      task.completedDate = columnFields.completedDate
       task.dueDate = req.body.dueDate
       task.estimatedMinutes = req.body.estimatedMinutes
 
-      await task.save()
-
       // Keeps the whole subtree in one project: a task's own project
       // change would otherwise leave its subtasks behind in the old one.
-      if (
-        String(task.projectId || '') !==
-        String(previousProjectId || '')
-      ) {
-        await cascadeProjectToSubtasks(
-          req.user._id,
-          task._id,
-          task.projectId
-        )
-      }
+      await saveTaskAndCascadeProject(
+        req.user._id,
+        task,
+        previousProjectId,
+        today
+      )
 
       res.json(task)
     } catch (error) {

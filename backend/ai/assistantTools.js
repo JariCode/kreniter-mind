@@ -8,6 +8,7 @@ const File = require('../models/File')
 const Folder = require('../models/Folder')
 const CalendarEvent = require('../models/CalendarEvent')
 const AIPendingAction = require('../models/AIPendingAction')
+const BoardColumn = require('../models/BoardColumn')
 const {
   buildEventData: buildCalendarEventData,
 } = require('../utils/calendarEventValidation')
@@ -17,8 +18,33 @@ const {
 const { buildCalendarItems } = require('../utils/calendarItems')
 const { wouldCreateParentCycle } = require('../utils/taskParentCycle')
 const {
-  cascadeProjectToSubtasks,
+  saveTaskAndCascadeProject,
 } = require('../utils/taskProjectCascade')
+const {
+  DEFAULT_COLUMNS,
+  COLUMN_CATEGORIES,
+  MAX_COLUMNS_PER_BOARD,
+  validateColumnFields,
+  resolveBoardProject,
+  POSITION_COLUMN_MISSING_ERROR,
+  insertIndexAfterColumn,
+  defaultColorForCategory,
+  inferCategoryFromPosition,
+  insertBoardColumn,
+  findOwnedColumn,
+  updateBoardColumnFields,
+  getColumnDeletePlan,
+  resolveDeleteTarget,
+  deleteBoardColumnAndMoveTasks,
+  resolveColumnOrder,
+  reorderBoardColumns,
+  createDefaultBoardColumns,
+  resolveColumnForTaskWrite,
+  resolveTaskColumn,
+  taskFieldsForColumn,
+  withTaskCategories,
+  findColumnIdsByCategory,
+} = require('../utils/boardColumns')
 const {
   getElapsedMs,
   elapsedMsToDurationMinutes,
@@ -31,7 +57,6 @@ const {
   getTaskDeletePreview,
   deleteTask,
 } = require('../utils/deleteActions')
-const { resolveTaskStatusDates } = require('../utils/taskStatusDates')
 const { getTodayDateOnly } = require('../utils/currentDateTime')
 
 // Read-only tools the AI Assistant can call to look at the current user's
@@ -44,7 +69,7 @@ const MAX_NOTE_CONTENT_LENGTH = 4000
 const MAX_PROJECT_CONTEXT_LENGTH = 60000
 const MAX_PENDING_ACTIONS_PER_RESPONSE = 10
 
-const TASK_STATUSES = ['todo', 'in-progress', 'completed']
+const TASK_CATEGORIES = ['todo', 'in-progress', 'completed']
 const TASK_PRIORITIES = ['low', 'medium', 'high']
 const NOTE_PRIORITIES = ['low', 'medium', 'high']
 const PROJECT_STATUSES = ['active', 'completed', 'archived']
@@ -450,6 +475,23 @@ function buildTaskTree(tasks, trackedMinutesByTaskId) {
   return roots
 }
 
+// The board columns of one board (projectId null = the no-project board),
+// in display order, with only what the model needs to pick a column.
+async function findBoardColumnsForAssistant(userId, projectId) {
+  return scopedFind(
+    BoardColumn,
+    userId,
+    { projectId: projectId || null },
+    {
+      select: 'name color category order',
+      sort: { order: 1, createdAt: 1 },
+    }
+  )
+}
+
+const NO_COLUMNS_TOOL_ERROR =
+  'This board has no columns. Do not propose the task yet: offer to create columns for it with create_board_column (for example the defaults To Do, Doing and Done, one per group), or the user can create them on the Tasks page.'
+
 // --- Tools ---
 
 async function listProjects(userId) {
@@ -504,6 +546,7 @@ async function getProjectContext(userId, args) {
 
   const [
     tasks,
+    columns,
     notes,
     files,
     calendarEvents,
@@ -516,6 +559,7 @@ async function getProjectContext(userId, args) {
       { projectId: project._id },
       { limit: MAX_ROWS + 1 }
     ),
+    findBoardColumnsForAssistant(userId, project._id),
     scopedFind(
       Note,
       userId,
@@ -559,8 +603,10 @@ async function getProjectContext(userId, args) {
     taskIds
   )
 
+  // Each task's status is its column: columnName plus the column's
+  // category (todo / in-progress / completed).
   const taskTree = buildTaskTree(
-    boundedTasks,
+    await withTaskCategories(userId, boundedTasks),
     trackedMinutesByTaskId
   )
 
@@ -587,6 +633,7 @@ async function getProjectContext(userId, args) {
 
   const result = {
     project,
+    columns,
     tasks: taskTree,
     notes: boundedNotesWithTruncatedContent,
     files: boundedFiles,
@@ -647,8 +694,17 @@ async function listTasks(userId, args) {
     filter.projectId = projectFilter
   }
 
-  if (args.status) {
-    filter.status = args.status
+  // A task's status is its column, so filtering by category (todo /
+  // in-progress / completed, the same across every project's own column
+  // names) means filtering by the user's columns in that category.
+  if (args.category) {
+    if (!TASK_CATEGORIES.includes(args.category)) {
+      return { error: 'Invalid category' }
+    }
+
+    filter.columnId = {
+      $in: await findColumnIdsByCategory(userId, args.category),
+    }
   }
 
   const tasks = await scopedFind(Task, userId, filter, {
@@ -657,7 +713,10 @@ async function listTasks(userId, args) {
   })
 
   const truncated = tasks.length > MAX_ROWS
-  const boundedTasks = tasks.slice(0, MAX_ROWS)
+  const boundedTasks = await withTaskCategories(
+    userId,
+    tasks.slice(0, MAX_ROWS)
+  )
 
   const trackedMinutesByTaskId = await sumTrackedTimeByTaskId(
     userId,
@@ -679,6 +738,30 @@ async function listTasks(userId, args) {
   return {
     tasks: tasksWithTotals,
     truncated,
+  }
+}
+
+// The columns of one board, so the model can pick a columnId for
+// create_task/update_task. projectId "no-project" is the user's board for
+// tasks without a project.
+async function listBoardColumns(userId, args) {
+  if (args.projectId === 'no-project') {
+    return {
+      columns: await findBoardColumnsForAssistant(userId, null),
+    }
+  }
+
+  const { project, error } = await resolveOwnedProject(
+    userId,
+    args.projectId
+  )
+
+  if (error) {
+    return { error }
+  }
+
+  return {
+    columns: await findBoardColumnsForAssistant(userId, project._id),
   }
 }
 
@@ -1035,11 +1118,11 @@ async function createTaskTool(context, args) {
   }
 
   if (
-    args.status !== null &&
-    args.status !== undefined &&
-    !TASK_STATUSES.includes(args.status)
+    args.columnId !== null &&
+    args.columnId !== undefined &&
+    typeof args.columnId !== 'string'
   ) {
-    return { error: 'Invalid status' }
+    return { error: 'Invalid columnId' }
   }
 
   if (
@@ -1101,25 +1184,34 @@ async function createTaskTool(context, args) {
     }
   }
 
-  const resolvedDates = resolveTaskStatusDates(
-    {
-      status: args.status || 'todo',
-      startDate: startDate.value,
-      completedDate: null,
-    },
-    getTodayDateOnly()
-  )
+  // The column must belong to this user and to the task's board; without
+  // one the task goes to the board's first column. A board without any
+  // columns can't hold a task, so no action is proposed at all.
+  const placement = await resolveColumnForTaskWrite(userId, {
+    requestedColumnId: args.columnId,
+    projectId: projectId || null,
+  })
 
+  if (placement.error) {
+    return {
+      error:
+        placement.status === 409
+          ? NO_COLUMNS_TOOL_ERROR
+          : placement.error,
+    }
+  }
+
+  // The status and its dates are derived from the column again when the
+  // user confirms, since the column's category may change before then.
   const payload = {
     projectId: projectId || null,
     parentTaskId: parentTask ? parentTask._id : null,
+    columnId: placement.column._id,
     title: args.title.trim(),
     description:
       typeof args.description === 'string' ? args.description : '',
-    status: resolvedDates.status,
     priority: args.priority || 'medium',
-    startDate: resolvedDates.startDate,
-    completedDate: resolvedDates.completedDate,
+    startDate: startDate.value,
     dueDate: dueDate.value,
     estimatedMinutes:
       typeof args.estimatedMinutes === 'number'
@@ -1132,7 +1224,7 @@ async function createTaskTool(context, args) {
     payload.projectId
   )
 
-  let summary = `Create task '${payload.title}' (project: ${projectName})`
+  let summary = `Create task '${payload.title}' (project: ${projectName}, column: ${placement.column.name})`
 
   if (parentTask) {
     summary += `, parent: '${parentTask.title}'`
@@ -1202,10 +1294,12 @@ async function updateTaskTool(context, args) {
     }
   }
 
-  const statusProvided = args.status !== null && args.status !== undefined
-
-  if (statusProvided && !TASK_STATUSES.includes(args.status)) {
-    return { error: 'Invalid status' }
+  if (
+    args.columnId !== null &&
+    args.columnId !== undefined &&
+    typeof args.columnId !== 'string'
+  ) {
+    return { error: 'Invalid columnId' }
   }
 
   const startDateProvided =
@@ -1221,63 +1315,6 @@ async function updateTaskTool(context, args) {
     }
 
     providedStartDate = parsed.value
-  }
-
-  // Status and startDate/completedDate are resolved together so a status
-  // change can never leave a stale or missing date behind -- same rules as
-  // frontend/src/utils/taskStatusDates.js's resolveTaskStatusDates.
-  if (statusProvided || startDateProvided) {
-    const resolvedDates = resolveTaskStatusDates(
-      {
-        status: statusProvided ? args.status : currentTask.status,
-        startDate: startDateProvided
-          ? providedStartDate
-          : currentTask.startDate,
-        completedDate: currentTask.completedDate,
-      },
-      getTodayDateOnly()
-    )
-
-    if (resolvedDates.status !== currentTask.status) {
-      payload.status = resolvedDates.status
-      changes.push({
-        field: 'status',
-        from: currentTask.status,
-        to: resolvedDates.status,
-      })
-    }
-
-    const currentStartIso = currentTask.startDate
-      ? new Date(currentTask.startDate).toISOString()
-      : null
-    const resolvedStartIso = resolvedDates.startDate
-      ? new Date(resolvedDates.startDate).toISOString()
-      : null
-
-    if (resolvedStartIso !== currentStartIso) {
-      payload.startDate = resolvedDates.startDate
-      changes.push({
-        field: 'startDate',
-        from: currentTask.startDate,
-        to: resolvedDates.startDate,
-      })
-    }
-
-    const currentCompletedIso = currentTask.completedDate
-      ? new Date(currentTask.completedDate).toISOString()
-      : null
-    const resolvedCompletedIso = resolvedDates.completedDate
-      ? new Date(resolvedDates.completedDate).toISOString()
-      : null
-
-    if (resolvedCompletedIso !== currentCompletedIso) {
-      payload.completedDate = resolvedDates.completedDate
-      changes.push({
-        field: 'completedDate',
-        from: currentTask.completedDate,
-        to: resolvedDates.completedDate,
-      })
-    }
   }
 
   if (args.priority !== null && args.priority !== undefined) {
@@ -1415,6 +1452,101 @@ async function updateTaskTool(context, args) {
         to: String(newParentTask._id),
       })
     }
+  }
+
+  // The column is the task's status. A requested column must belong to the
+  // task's (possibly new) board; without one the task keeps its column, or
+  // on a project change lands in the target board's first column of the
+  // same category. A target board without columns blocks the whole update.
+  const effectiveProjectId =
+    payload.projectId !== undefined
+      ? payload.projectId
+      : currentTask.projectId
+
+  const placement = await resolveColumnForTaskWrite(userId, {
+    requestedColumnId: args.columnId,
+    projectId: effectiveProjectId,
+    currentTask,
+  })
+
+  if (placement.error) {
+    return {
+      error:
+        placement.status === 409
+          ? NO_COLUMNS_TOOL_ERROR
+          : placement.error,
+    }
+  }
+
+  const currentColumnIdString = currentTask.columnId
+    ? String(currentTask.columnId)
+    : null
+
+  if (String(placement.column._id) !== currentColumnIdString) {
+    const currentColumn = currentColumnIdString
+      ? await scopedFindOne(
+          BoardColumn,
+          userId,
+          { _id: currentColumnIdString },
+          { select: 'name' }
+        )
+      : null
+
+    // Shown with the column names, since a task's column is its status.
+    payload.columnId = placement.column._id
+    changes.push({
+      field: 'status',
+      from: currentColumn ? currentColumn.name : null,
+      to: placement.column.name,
+    })
+  }
+
+  // startDate/completedDate are previewed so the summary shows what the
+  // column change will do to them -- same rules as taskRoutes.js. They are
+  // derived again from the column at confirm time.
+  const resolvedFields = taskFieldsForColumn(
+    placement.column,
+    {
+      startDate: startDateProvided
+        ? providedStartDate
+        : currentTask.startDate,
+      completedDate: currentTask.completedDate,
+    },
+    getTodayDateOnly()
+  )
+
+  const currentStartIso = currentTask.startDate
+    ? new Date(currentTask.startDate).toISOString()
+    : null
+  const resolvedStartIso = resolvedFields.startDate
+    ? new Date(resolvedFields.startDate).toISOString()
+    : null
+
+  if (resolvedStartIso !== currentStartIso) {
+    if (startDateProvided) {
+      payload.startDate = providedStartDate
+    }
+
+    changes.push({
+      field: 'startDate',
+      from: currentTask.startDate,
+      to: resolvedFields.startDate,
+    })
+  }
+
+  const currentCompletedIso = currentTask.completedDate
+    ? new Date(currentTask.completedDate).toISOString()
+    : null
+  const resolvedCompletedIso = resolvedFields.completedDate
+    ? new Date(resolvedFields.completedDate).toISOString()
+    : null
+
+  if (resolvedCompletedIso !== currentCompletedIso) {
+    changes.push({
+      field: 'completedDate',
+      from: currentTask.completedDate,
+      to: resolvedFields.completedDate,
+    })
   }
 
   const summary = buildUpdateSummary('task', currentTask.title, changes)
@@ -1812,13 +1944,368 @@ async function createProjectTool(context, args) {
     color: args.color || '#1688ff',
   }
 
-  const summary = `Create project '${payload.name}'.`
+  const summary = `Create project '${payload.name}' with the default board columns (${DEFAULT_COLUMNS.map(
+    (column) => column.name
+  ).join(', ')}).`
 
   return createPendingAction(
     context,
     'create_project',
     null,
     payload,
+    summary
+  )
+}
+
+// The three fixed column groups, as the app names them.
+const COLUMN_GROUP_LABELS = {
+  todo: 'Not started',
+  'in-progress': 'In progress',
+  completed: 'Completed',
+}
+
+// Where a new column would go, in words, given the board columns in order
+// and the index it would be inserted at.
+function describeColumnPosition(columns, insertIndex) {
+  if (columns.length === 0) {
+    return "as the board's first column"
+  }
+
+  if (insertIndex === 0) {
+    return `at the start of the board, before '${columns[0].name}'`
+  }
+
+  if (insertIndex >= columns.length) {
+    return `at the end of the board, after '${
+      columns[columns.length - 1].name
+    }'`
+  }
+
+  return `between '${columns[insertIndex - 1].name}' and '${
+    columns[insertIndex].name
+  }'`
+}
+
+// Proposes adding one column to a board. Every column is its own status on
+// the board, placed right after afterColumnId (null = first). The group
+// (category) is optional: without one, insertBoardColumn infers it from the
+// position (the group of the column it goes after; Not started at the
+// start), so the model never has to ask for it. Without a color the column
+// gets its group's default color. Placement goes through the same
+// insertBoardColumn as POST /api/board-columns.
+async function createBoardColumnTool(context, args) {
+  const { userId } = context
+
+  const category =
+    args.category === undefined ? null : args.category
+
+  if (category !== null && !COLUMN_CATEGORIES.includes(category)) {
+    return {
+      error:
+        'Invalid category: use todo, in-progress, completed, or null to infer it from the position',
+    }
+  }
+
+  if (
+    args.afterColumnId !== null &&
+    (typeof args.afterColumnId !== 'string' ||
+      !mongoose.Types.ObjectId.isValid(args.afterColumnId))
+  ) {
+    return {
+      error: 'Invalid afterColumnId: pass a column id from list_board_columns, or null for the start of the board',
+    }
+  }
+
+  let projectId = null
+
+  if (args.projectId !== 'no-project') {
+    const { project, error } = await resolveOwnedProject(
+      userId,
+      args.projectId
+    )
+
+    if (error) {
+      return { error }
+    }
+
+    projectId = project._id
+  }
+
+  const existingColumns = await findBoardColumnsForAssistant(
+    userId,
+    projectId
+  )
+
+  if (existingColumns.length >= MAX_COLUMNS_PER_BOARD) {
+    return {
+      error: `This board already has the maximum of ${MAX_COLUMNS_PER_BOARD} columns`,
+    }
+  }
+
+  const position = insertIndexAfterColumn(
+    existingColumns,
+    args.afterColumnId
+  )
+
+  if (position.error) {
+    return {
+      error: `afterColumnId is not a column on this board. The board is: ${
+        existingColumns.map((column) => column.name).join(', ') ||
+        '(no columns)'
+      }. Ask the user where the new column should go.`,
+    }
+  }
+
+  const color =
+    args.color === null || args.color === undefined ? null : args.color
+
+  // The color is checked here only when one was given; null means the
+  // group's default color, picked when the column is created.
+  const validated = validateColumnFields({
+    name: args.name,
+    color:
+      color ||
+      defaultColorForCategory(
+        category ||
+          inferCategoryFromPosition(existingColumns, args.afterColumnId)
+      ),
+  })
+
+  if (validated.error) {
+    return { error: validated.error }
+  }
+
+  const payload = {
+    projectId: projectId ? String(projectId) : null,
+    name: validated.name,
+    color,
+    category,
+    afterColumnId: args.afterColumnId,
+  }
+
+  // Name and position only: the group is not part of the confirmation.
+  const summary = `Add column '${payload.name}' ${describeColumnPosition(
+    existingColumns,
+    position.index
+  )} on ${await describeColumnBoard(
+    userId,
+    projectId
+  )}. No tasks are moved.`
+
+  return createPendingAction(
+    context,
+    'create_board_column',
+    null,
+    payload,
+    summary
+  )
+}
+
+// "project 'Website'", or the no-project board, for column summaries.
+async function describeColumnBoard(userId, projectId) {
+  if (!projectId) {
+    return 'the board for tasks without a project'
+  }
+
+  return `project '${await describeProjectName(userId, projectId)}'`
+}
+
+// Proposes renaming, recoloring and/or moving a column to another group.
+// Uses the same rules as PATCH /api/board-columns/:id; the column must be
+// the user's own (findOwnedColumn scopes by userId).
+async function updateBoardColumnTool(context, args) {
+  const { userId } = context
+
+  const found = await findOwnedColumn(userId, args.columnId)
+
+  if (found.error) {
+    return { error: found.error }
+  }
+
+  const { column } = found
+
+  const validated = validateColumnFields({
+    name:
+      args.name !== null && args.name !== undefined
+        ? args.name
+        : column.name,
+    color:
+      args.color !== null && args.color !== undefined
+        ? args.color
+        : column.color,
+  })
+
+  if (validated.error) {
+    return { error: validated.error }
+  }
+
+  if (
+    args.category !== null &&
+    args.category !== undefined &&
+    !COLUMN_CATEGORIES.includes(args.category)
+  ) {
+    return { error: 'Invalid category' }
+  }
+
+  const payload = { name: null, color: null, category: null }
+  const changes = []
+
+  if (validated.name !== column.name) {
+    payload.name = validated.name
+    changes.push({ field: 'name', from: column.name, to: validated.name })
+  }
+
+  if (validated.color.toLowerCase() !== column.color.toLowerCase()) {
+    payload.color = validated.color
+    changes.push({
+      field: 'color',
+      from: column.color,
+      to: validated.color,
+    })
+  }
+
+  if (args.category && args.category !== column.category) {
+    payload.category = args.category
+    changes.push({
+      field: 'group',
+      from: COLUMN_GROUP_LABELS[column.category],
+      to: COLUMN_GROUP_LABELS[args.category],
+    })
+  }
+
+  if (changes.length === 0) {
+    return { error: 'No changes to the column' }
+  }
+
+  let summary = `${buildUpdateSummary(
+    'column',
+    column.name,
+    changes
+  )} on ${await describeColumnBoard(userId, column.projectId)}.`
+
+  if (payload.category) {
+    const taskCount = await scopedCount(Task, userId, {
+      columnId: column._id,
+    })
+
+    if (taskCount > 0) {
+      summary += ` The start and completed dates of its ${taskCount} ${
+        taskCount === 1 ? 'task' : 'tasks'
+      } follow the new group.`
+    }
+  }
+
+  return createPendingAction(
+    context,
+    'update_board_column',
+    column._id,
+    payload,
+    summary
+  )
+}
+
+// Proposes deleting a column. Uses the same rules as
+// DELETE /api/board-columns/:id: a column with tasks needs another column
+// on the same board to move them to, and there must be one.
+async function deleteBoardColumnTool(context, args) {
+  const { userId } = context
+
+  const found = await findOwnedColumn(userId, args.columnId)
+
+  if (found.error) {
+    return { error: found.error }
+  }
+
+  const { column } = found
+  const plan = await getColumnDeletePlan(userId, column)
+  const resolved = resolveDeleteTarget(
+    column,
+    plan,
+    args.moveToColumnId || null
+  )
+
+  if (resolved.error) {
+    return {
+      error:
+        resolved.status === 409
+          ? `${resolved.error}. Do not propose the delete: tell the user to create another column on this board first.`
+          : `${resolved.error}. Ask the user which column (${plan.otherColumns
+              .map((item) => item.name)
+              .join(', ')}) its tasks should move to.`,
+    }
+  }
+
+  let summary = `Delete column '${column.name}' from ${await describeColumnBoard(
+    userId,
+    column.projectId
+  )}.`
+
+  if (resolved.target) {
+    summary += ` Its ${plan.taskCount} ${
+      plan.taskCount === 1 ? 'task moves' : 'tasks move'
+    } to '${resolved.target.name}'.`
+  }
+
+  if (!plan.hasCompletedColumn) {
+    summary +=
+      ' Warning: the board will have no column in the Completed group, so its tasks cannot be marked completed.'
+  }
+
+  return createPendingAction(
+    context,
+    'delete_board_column',
+    column._id,
+    { moveTo: resolved.target ? String(resolved.target._id) : null },
+    summary
+  )
+}
+
+// Proposes a new column order for one board. Uses the same rules as
+// PUT /api/board-columns/order: columnIds must list exactly the board's
+// columns. The order never changes a column's group.
+async function reorderBoardColumnsTool(context, args) {
+  const { userId } = context
+
+  let projectId = null
+
+  if (args.projectId !== 'no-project') {
+    const { project, error } = await resolveOwnedProject(
+      userId,
+      args.projectId
+    )
+
+    if (error) {
+      return { error }
+    }
+
+    projectId = project._id
+  }
+
+  const resolved = await resolveColumnOrder(
+    userId,
+    projectId,
+    args.columnIds
+  )
+
+  if (resolved.error) {
+    return {
+      error: `${resolved.error}. Call list_board_columns and pass every column id of the board exactly once.`,
+    }
+  }
+
+  const summary = `Reorder the columns on ${await describeColumnBoard(
+    userId,
+    projectId
+  )}: ${resolved.ordered.map((column) => column.name).join(' → ')}.`
+
+  return createPendingAction(
+    context,
+    'reorder_board_columns',
+    null,
+    {
+      projectId: projectId ? String(projectId) : null,
+      columnIds: resolved.ordered.map((column) => String(column._id)),
+    },
     summary
   )
 }
@@ -2150,7 +2637,35 @@ async function executeCreateTask(userId, payload) {
     }
   }
 
-  const task = await Task.create({ userId, ...payload })
+  // The column may have been deleted, or its category changed, since the
+  // action was proposed: re-check it and derive the dates from it now.
+  const { column, error: columnError } = await resolveTaskColumn(
+    userId,
+    payload.columnId,
+    payload.projectId || null
+  )
+
+  if (columnError) {
+    return { status: 'failed', result: { error: columnError } }
+  }
+
+  const columnFields = taskFieldsForColumn(
+    column,
+    { startDate: payload.startDate, completedDate: null },
+    getTodayDateOnly()
+  )
+
+  const task = await Task.create({
+    userId,
+    projectId: payload.projectId || null,
+    parentTaskId: payload.parentTaskId || null,
+    title: payload.title,
+    description: payload.description,
+    priority: payload.priority,
+    dueDate: payload.dueDate,
+    estimatedMinutes: payload.estimatedMinutes,
+    ...columnFields,
+  })
 
   return { status: 'executed', result: { taskId: task._id } }
 }
@@ -2210,20 +2725,63 @@ async function executeUpdateTask(userId, targetId, payload) {
     }
   }
 
+  // The column (the task's status) and the dates it implies are resolved
+  // again here, since the column or the target board may have changed
+  // since the action was proposed. Only the task's own plain fields are
+  // copied from the payload.
+  const { columnId: requestedColumnId, startDate: payloadStartDate } =
+    payload
+
+  const otherFields = {}
+
+  for (const field of [
+    'title',
+    'description',
+    'priority',
+    'estimatedMinutes',
+    'dueDate',
+    'projectId',
+    'parentTaskId',
+  ]) {
+    if (payload[field] !== undefined) {
+      otherFields[field] = payload[field]
+    }
+  }
+
+  const effectiveProjectId =
+    payload.projectId !== undefined ? payload.projectId : task.projectId
+
+  const placement = await resolveColumnForTaskWrite(userId, {
+    requestedColumnId,
+    projectId: effectiveProjectId,
+    currentTask: task,
+  })
+
+  if (placement.error) {
+    return { status: 'failed', result: { error: placement.error } }
+  }
+
+  const today = getTodayDateOnly()
+
+  const columnFields = taskFieldsForColumn(
+    placement.column,
+    {
+      startDate:
+        payloadStartDate !== undefined
+          ? payloadStartDate
+          : task.startDate,
+      completedDate: task.completedDate,
+    },
+    today
+  )
+
   const previousProjectId = task.projectId
 
-  Object.assign(task, payload)
-
-  await task.save()
+  Object.assign(task, otherFields, columnFields)
 
   // Keeps the whole subtree in one project: a task's own project change
   // would otherwise leave its subtasks behind in the old one.
-  if (
-    payload.projectId !== undefined &&
-    String(task.projectId || '') !== String(previousProjectId || '')
-  ) {
-    await cascadeProjectToSubtasks(userId, task._id, task.projectId)
-  }
+  await saveTaskAndCascadeProject(userId, task, previousProjectId, today)
 
   return { status: 'executed', result: { taskId: task._id } }
 }
@@ -2323,13 +2881,204 @@ async function executeCreateProject(userId, payload) {
     return { status: 'failed', result: { error: urlValidation.error } }
   }
 
-  const project = await Project.create({
-    userId,
-    ...payload,
-    repositoryUrl: urlValidation.repositoryUrl,
-  })
+  // Projects created by the assistant always get the default columns, in
+  // the same transaction, as the confirmation summary says.
+  const session = await mongoose.startSession()
+
+  let project = null
+
+  try {
+    await session.withTransaction(async () => {
+      const [createdProject] = await Project.create(
+        [
+          {
+            userId,
+            ...payload,
+            repositoryUrl: urlValidation.repositoryUrl,
+          },
+        ],
+        { session }
+      )
+
+      await createDefaultBoardColumns(
+        userId,
+        createdProject._id,
+        session
+      )
+
+      project = createdProject
+    })
+  } finally {
+    await session.endSession()
+  }
 
   return { status: 'executed', result: { projectId: project._id } }
+}
+
+async function executeCreateBoardColumn(userId, payload) {
+  // Re-checked at confirmation time: the project may have been deleted,
+  // the board filled up, or the position column deleted since the action
+  // was proposed.
+  // A null color or category is resolved by insertBoardColumn from the
+  // position as it is now, so only given values are checked here.
+  const validated = validateColumnFields({
+    name: payload.name,
+    color: payload.color || defaultColorForCategory('todo'),
+  })
+
+  if (
+    validated.error ||
+    (payload.category !== null &&
+      payload.category !== undefined &&
+      !COLUMN_CATEGORIES.includes(payload.category))
+  ) {
+    return {
+      status: 'failed',
+      result: { error: validated.error || 'Invalid category' },
+    }
+  }
+
+  const session = await mongoose.startSession()
+
+  let outcome = null
+
+  try {
+    await session.withTransaction(async () => {
+      const board = await resolveBoardProject(
+        userId,
+        payload.projectId,
+        session
+      )
+
+      if (board.error) {
+        outcome = { error: board.error }
+        return
+      }
+
+      outcome = await insertBoardColumn(
+        userId,
+        board.projectId,
+        {
+          name: validated.name,
+          color: payload.color || null,
+          category: payload.category ?? null,
+          // Always explicit for actions from the assistant (null = first).
+          // insertBoardColumn checks again that the column is still on
+          // this board.
+          afterColumnId:
+            payload.afterColumnId === undefined
+              ? null
+              : payload.afterColumnId,
+        },
+        session
+      )
+    })
+  } finally {
+    await session.endSession()
+  }
+
+  if (outcome.error) {
+    return {
+      status: 'failed',
+      result: {
+        error:
+          outcome.error === POSITION_COLUMN_MISSING_ERROR
+            ? `${outcome.error}, so the column was not created. Ask again where it should go.`
+            : outcome.error,
+      },
+    }
+  }
+
+  return {
+    status: 'executed',
+    result: { columnId: outcome.column._id },
+  }
+}
+
+// Runs one of the shared column operations (utils/boardColumns.js) in a
+// transaction and maps its { error } / result to an action outcome. The
+// operation re-checks everything at confirmation time: the column, project
+// or target may have changed since the action was proposed.
+async function runColumnAction(operation, toResult) {
+  const session = await mongoose.startSession()
+
+  let outcome = null
+
+  try {
+    await session.withTransaction(async () => {
+      outcome = await operation(session)
+    })
+  } finally {
+    await session.endSession()
+  }
+
+  if (outcome.error) {
+    return { status: 'failed', result: { error: outcome.error } }
+  }
+
+  return { status: 'executed', result: toResult(outcome) }
+}
+
+function executeUpdateBoardColumn(userId, targetId, payload) {
+  return runColumnAction(
+    (session) =>
+      updateBoardColumnFields(
+        userId,
+        targetId,
+        {
+          name: payload.name,
+          color: payload.color,
+          category: payload.category,
+        },
+        getTodayDateOnly(),
+        session
+      ),
+    (outcome) => ({ columnId: outcome.column._id })
+  )
+}
+
+function executeDeleteBoardColumn(userId, targetId, payload) {
+  return runColumnAction(
+    (session) =>
+      deleteBoardColumnAndMoveTasks(
+        userId,
+        targetId,
+        payload.moveTo || null,
+        getTodayDateOnly(),
+        session
+      ),
+    (outcome) => ({
+      columnId: targetId,
+      movedTaskCount: outcome.movedTaskCount,
+      hasCompletedColumn: outcome.hasCompletedColumn,
+    })
+  )
+}
+
+function executeReorderBoardColumns(userId, payload) {
+  return runColumnAction(
+    async (session) => {
+      const board = await resolveBoardProject(
+        userId,
+        payload.projectId,
+        session
+      )
+
+      if (board.error) {
+        return board
+      }
+
+      return reorderBoardColumns(
+        userId,
+        board.projectId,
+        payload.columnIds,
+        session
+      )
+    },
+    (outcome) => ({
+      columnIds: outcome.columns.map((column) => column._id),
+    })
+  )
 }
 
 async function executeUpdateProject(userId, targetId, payload) {
@@ -2528,6 +3277,22 @@ async function executeConfirmedAction(action) {
         return await executeDeleteNote(userId, action.targetId)
       case 'create_project':
         return await executeCreateProject(userId, payload)
+      case 'create_board_column':
+        return await executeCreateBoardColumn(userId, payload)
+      case 'update_board_column':
+        return await executeUpdateBoardColumn(
+          userId,
+          action.targetId,
+          payload
+        )
+      case 'delete_board_column':
+        return await executeDeleteBoardColumn(
+          userId,
+          action.targetId,
+          payload
+        )
+      case 'reorder_board_columns':
+        return await executeReorderBoardColumns(userId, payload)
       case 'update_project':
         return await executeUpdateProject(
           userId,
@@ -2588,7 +3353,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'get_project_context',
     description:
-      "Get full context for one project: its details, tasks with their subtask structure, notes, file metadata, task dates, and estimated/tracked/total time in minutes at both the project and task level (totalMinutes matches the Time page's totals). Use this for summaries or analysis of a whole project.",
+      "Get full context for one project: its details, its task board columns (id, name, category, order), tasks with their column name and subtask structure, notes, file metadata, task dates, and estimated/tracked/total time in minutes at both the project and task level (totalMinutes matches the Time page's totals). Use this for summaries or analysis of a whole project.",
     parameters: {
       type: 'object',
       properties: {
@@ -2606,7 +3371,7 @@ const toolDefinitions = [
     type: 'function',
     name: 'list_tasks',
     description:
-      "List the user's tasks, including parent task, priority, dates, and estimated/tracked/total time in minutes (totalMinutes matches the Time page's per-task total). Can be filtered by project and status.",
+      "List the user's tasks, each with its status as the board column it is in (columnId, columnName) and that column's category (todo = not started, in-progress, completed), plus parent task, priority, dates, and estimated/tracked/total time in minutes (totalMinutes matches the Time page's per-task total). Can be filtered by project and category.",
     parameters: {
       type: 'object',
       properties: {
@@ -2615,13 +3380,33 @@ const toolDefinitions = [
           description:
             'Filter by project ID, "no-project" for tasks with no project, or null for every project.',
         },
-        status: {
+        category: {
           type: ['string', 'null'],
           enum: ['todo', 'in-progress', 'completed', null],
-          description: 'Filter by status, or null for every status.',
+          description:
+            "Filter by the category of the task's column (todo = not started, in-progress, completed), or null for every task.",
         },
       },
-      required: ['projectId', 'status'],
+      required: ['projectId', 'category'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: 'function',
+    name: 'list_board_columns',
+    description:
+      "List the task board columns of one project (or of the user's board for tasks without a project), in board order, with each column's id, name and status category (todo, in-progress, completed). A task's status always follows its column's category. Use this to pick a columnId for create_task or update_task.",
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: {
+          type: 'string',
+          description:
+            'The project ID, or "no-project" for the board of tasks without a project.',
+        },
+      },
+      required: ['projectId'],
       additionalProperties: false,
     },
     strict: true,
@@ -2762,10 +3547,10 @@ const toolDefinitions = [
           type: ['string', 'null'],
           description: 'Task description, or null for none.',
         },
-        status: {
+        columnId: {
           type: ['string', 'null'],
-          enum: ['todo', 'in-progress', 'completed', null],
-          description: 'Status, or null to default to todo.',
+          description:
+            "Board column ID from the task's own project board (see list_board_columns), or null for the board's first column. The task's status follows the column's category.",
         },
         priority: {
           type: ['string', 'null'],
@@ -2790,7 +3575,7 @@ const toolDefinitions = [
         'parentTaskId',
         'title',
         'description',
-        'status',
+        'columnId',
         'priority',
         'startDate',
         'dueDate',
@@ -2830,11 +3615,10 @@ const toolDefinitions = [
           type: ['string', 'null'],
           description: 'New description, or null to leave unchanged.',
         },
-        status: {
+        columnId: {
           type: ['string', 'null'],
-          enum: ['todo', 'in-progress', 'completed', null],
           description:
-            'New status, or null to leave unchanged. Changing this also keeps startDate/completedDate consistent: completed sets completedDate (and startDate, if unset) to today unless they are already set; in-progress clears completedDate and sets startDate to today if unset; todo clears completedDate.',
+            "New board column ID, or null to leave unchanged. Must be a column of the task's project board (the new project's board when projectId changes; see list_board_columns). With null and a project change, the task moves to the target board's first column of the same category. The status follows the column's category and keeps startDate/completedDate consistent: a completed column sets completedDate (and startDate, if unset) to today unless already set; an in-progress column clears completedDate and sets startDate to today if unset; a todo column clears completedDate.",
         },
         priority: {
           type: ['string', 'null'],
@@ -2863,7 +3647,7 @@ const toolDefinitions = [
         'parentTaskId',
         'title',
         'description',
-        'status',
+        'columnId',
         'priority',
         'startDate',
         'dueDate',
@@ -2979,9 +3763,128 @@ const toolDefinitions = [
   },
   {
     type: 'function',
+    name: 'create_board_column',
+    description:
+      "Propose adding a new column to a project's task board, or to the board for tasks without a project. Every column is its own status, side by side with the other columns on the board; a new column never goes under or inside another column. The only thing to ask the user, and only if they have not said it, is where the column goes (afterColumnId: the column it goes right after, or null for the start of the board), e.g. 'Where should the new column go? Your board is: To Do, Doing, Done.' Never ask which group the column belongs to: pass category null and the app infers it from the position. Pass a category only if the user named the group themselves. No tasks are moved into the new column. Only creates a pending action; nothing changes until the user confirms.",
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: {
+          type: 'string',
+          description:
+            'The project ID, or "no-project" for the board of tasks without a project.',
+        },
+        name: {
+          type: 'string',
+          description: 'Column name (required, max 50 characters).',
+        },
+        afterColumnId: {
+          type: ['string', 'null'],
+          description:
+            'ID of the column on the same board (see list_board_columns) that the new column goes right after, or null to put it first on the board.',
+        },
+        category: {
+          type: ['string', 'null'],
+          enum: ['todo', 'in-progress', 'completed', null],
+          description:
+            'Null unless the user named the group themselves: null = inferred from the position (the group of the column it goes after; Not started at the start of the board). todo = Not started, in-progress = In progress, completed = Completed.',
+        },
+        color: {
+          type: ['string', 'null'],
+          description:
+            "Hex color such as #1688ff, or null for the group's default color.",
+        },
+      },
+      required: ['projectId', 'name', 'afterColumnId', 'category', 'color'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: 'function',
+    name: 'update_board_column',
+    description:
+      "Propose renaming a board column, changing its color, and/or moving it to another group (todo = Not started, in-progress = In progress, completed = Completed). Pass null for anything that should stay unchanged. Changing the group also updates the start/completed dates of the tasks in the column. Get column ids from list_board_columns. Only creates a pending action; nothing changes until the user confirms.",
+    parameters: {
+      type: 'object',
+      properties: {
+        columnId: {
+          type: 'string',
+          description: 'The column ID to update.',
+        },
+        name: {
+          type: ['string', 'null'],
+          description:
+            'New name (max 50 characters), or null to leave unchanged.',
+        },
+        color: {
+          type: ['string', 'null'],
+          description:
+            'New hex color such as #1688ff, or null to leave unchanged.',
+        },
+        category: {
+          type: ['string', 'null'],
+          enum: ['todo', 'in-progress', 'completed', null],
+          description: 'New group, or null to leave unchanged.',
+        },
+      },
+      required: ['columnId', 'name', 'color', 'category'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: 'function',
+    name: 'delete_board_column',
+    description:
+      "Propose deleting a board column. If the column has tasks they must move to another column on the same board: ask the user which one unless they already said, and pass its id as moveToColumnId. A column with tasks cannot be deleted when it is the board's only column. Get column ids from list_board_columns. Only creates a pending action; nothing changes until the user confirms.",
+    parameters: {
+      type: 'object',
+      properties: {
+        columnId: {
+          type: 'string',
+          description: 'The column ID to delete.',
+        },
+        moveToColumnId: {
+          type: ['string', 'null'],
+          description:
+            "ID of another column on the same board to move the column's tasks to, or null when the column has no tasks.",
+        },
+      },
+      required: ['columnId', 'moveToColumnId'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: 'function',
+    name: 'reorder_board_columns',
+    description:
+      "Propose a new left-to-right order for the columns of one board. columnIds must contain every column id of that board exactly once (see list_board_columns). The order never changes a column's group. Only creates a pending action; nothing changes until the user confirms.",
+    parameters: {
+      type: 'object',
+      properties: {
+        projectId: {
+          type: 'string',
+          description:
+            'The project ID, or "no-project" for the board of tasks without a project.',
+        },
+        columnIds: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Every column id of the board, in the new order.',
+        },
+      },
+      required: ['projectId', 'columnIds'],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+  {
+    type: 'function',
     name: 'create_project',
     description:
-      'Propose creating a new project. Only creates a pending action; nothing is created until the user confirms.',
+      'Propose creating a new project. The project gets the default task board columns (To Do, Doing, Done). Only creates a pending action; nothing is created until the user confirms.',
     parameters: {
       type: 'object',
       properties: {
@@ -3269,6 +4172,8 @@ const handlers = {
   get_project_context: (context, args) =>
     getProjectContext(context.userId, args),
   list_tasks: (context, args) => listTasks(context.userId, args),
+  list_board_columns: (context, args) =>
+    listBoardColumns(context.userId, args),
   list_notes: (context, args) => listNotes(context.userId, args),
   list_time_entries: (context, args) =>
     listTimeEntries(context.userId, args),
@@ -3283,6 +4188,14 @@ const handlers = {
   update_note: (context, args) => updateNoteTool(context, args),
   delete_note: (context, args) => deleteNoteTool(context, args),
   create_project: (context, args) => createProjectTool(context, args),
+  create_board_column: (context, args) =>
+    createBoardColumnTool(context, args),
+  update_board_column: (context, args) =>
+    updateBoardColumnTool(context, args),
+  delete_board_column: (context, args) =>
+    deleteBoardColumnTool(context, args),
+  reorder_board_columns: (context, args) =>
+    reorderBoardColumnsTool(context, args),
   update_project: (context, args) => updateProjectTool(context, args),
   create_calendar_event: (context, args) =>
     createCalendarEventTool(context, args),

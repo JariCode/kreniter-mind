@@ -16,6 +16,7 @@ const ReportsView = require('../models/ReportsView')
 const TasksView = require('../models/TasksView')
 const TimeView = require('../models/TimeView')
 const Timeline = require('../models/Timeline')
+const BoardColumn = require('../models/BoardColumn')
 
 // Every model in backend/models, and the field that ties its documents to a
 // user, found by reading each schema directly:
@@ -24,6 +25,7 @@ const Timeline = require('../models/Timeline')
 //                    AIMessage itself has no userId field)
 //   AIPendingAction  userId (direct)
 //   ActiveTimer      userId (direct, unique: at most one per user)
+//   BoardColumn      userId (direct)
 //   CalendarEvent    userId (direct)
 //   DashboardLayout  userId (direct, unique: at most one per user)
 //   File             userId (direct) + gridFsId -> GridFS bucket "files"
@@ -103,6 +105,7 @@ async function deleteAllUserData(userId) {
         tasksViews,
         timeViews,
         timelines,
+        boardColumns,
       ] = await Promise.all([
         Project.deleteMany({ userId }, { session }),
         Task.deleteMany({ userId }, { session }),
@@ -123,6 +126,7 @@ async function deleteAllUserData(userId) {
         TasksView.deleteMany({ userId }, { session }),
         TimeView.deleteMany({ userId }, { session }),
         Timeline.deleteMany({ userId }, { session }),
+        BoardColumn.deleteMany({ userId }, { session }),
       ])
 
       const user = await User.deleteOne(
@@ -147,6 +151,7 @@ async function deleteAllUserData(userId) {
         tasksViews: tasksViews.deletedCount,
         timeViews: timeViews.deletedCount,
         timelines: timelines.deletedCount,
+        boardColumns: boardColumns.deletedCount,
         user: user.deletedCount,
       }
     })

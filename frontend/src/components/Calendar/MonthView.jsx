@@ -87,7 +87,7 @@ function DayCell({
             type="button"
             className={`calendar-task-marker ${taskMarkerVariantClassName(
               kind,
-              task.status
+              task.category
             )}`}
             onClick={(event) => event.stopPropagation()}
             onMouseEnter={(event) =>

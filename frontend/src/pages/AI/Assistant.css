@@ -252,7 +252,7 @@
 }
 
 .assistant-message-list {
-  width: min(820px, 100%);
+  width: min(960px, 100%);
   margin: auto 0 0;
   align-self: center;
 }
@@ -260,7 +260,7 @@
 .assistant-message {
   display: flex;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 .assistant-message-user {
@@ -268,13 +268,13 @@
 }
 
 .assistant-message-content {
-  max-width: min(680px, 80%);
+  max-width: 85%;
   padding: 11px 14px;
   border: 1px solid var(--color-border);
   border-radius: 7px;
   color: var(--color-text-soft);
   font-size: 0.82rem;
-  line-height: 1.65;
+  line-height: 1.5;
   white-space: pre-wrap;
 }
 
@@ -289,7 +289,7 @@
 }
 
 .assistant-message-content p {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
 }
 
 .assistant-message-content strong {
@@ -299,12 +299,19 @@
 
 .assistant-message-content ul,
 .assistant-message-content ol {
-  margin: 0 0 10px;
+  margin: 0 0 6px;
   padding-left: 20px;
 }
 
 .assistant-message-content li {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+}
+
+/* Nested lists and the paragraphs of loose lists stay tight too. */
+.assistant-message-content li > p,
+.assistant-message-content li > ul,
+.assistant-message-content li > ol {
+  margin: 0;
 }
 
 .assistant-message-content h1,
@@ -313,7 +320,7 @@
 .assistant-message-content h4,
 .assistant-message-content h5,
 .assistant-message-content h6 {
-  margin: 12px 0 6px;
+  margin: 8px 0 4px;
   color: var(--color-text);
   font-weight: 600;
   line-height: 1.35;
@@ -380,7 +387,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  max-width: min(680px, 80%);
+  max-width: 85%;
 }
 
 .assistant-message-body
@@ -436,6 +443,9 @@
 .assistant-message-assistant
   .assistant-message-content {
   background: var(--color-surface);
+  /* Markdown: the newlines react-markdown leaves between elements would
+     otherwise show as blank lines between list items and paragraphs. */
+  white-space: normal;
 }
 
 .assistant-message-icon {
