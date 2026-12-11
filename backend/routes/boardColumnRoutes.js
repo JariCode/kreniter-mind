@@ -20,6 +20,18 @@ const { getTodayDateOnly } = require('../utils/currentDateTime')
 
 const router = express.Router()
 
+// A request without a JSON body leaves req.body undefined (Express 5), and
+// every route below reads fields from it. An empty object lets them reject
+// the request with 400 (e.g. an invalid ID or a missing name) instead of
+// crashing with 500.
+router.use((req, res, next) => {
+  if (req.body === undefined) {
+    req.body = {}
+  }
+
+  next()
+})
+
 // Runs fn(session) in one transaction and returns whatever it returns, so
 // every multi-document change below either happens completely or not at all.
 async function runInTransaction(fn) {
