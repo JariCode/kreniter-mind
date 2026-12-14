@@ -77,7 +77,7 @@
   gap: 8px;
   align-self: stretch;
   padding: 8px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: transparent;
   color: var(--color-text);
@@ -88,7 +88,7 @@
 
 .board-column-group-item:hover,
 .board-column-group-item:focus-visible {
-  border-color: rgba(var(--color-accent-rgb), 0.4);
+  border-color: var(--color-accent-line);
 }
 
 .board-column-group-swatch {
@@ -118,7 +118,7 @@
 .board-column-setup-row button,
 .board-column-setup-add {
   padding: 7px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 6px;
   background: transparent;
   color: var(--color-muted);
@@ -132,7 +132,7 @@
 
 .board-column-setup-row button:hover,
 .board-column-setup-add:hover {
-  border-color: rgba(var(--color-accent-rgb), 0.4);
+  border-color: var(--color-accent-line);
   color: var(--color-accent);
 }
 
@@ -147,7 +147,7 @@
   width: 42px;
   height: 32px;
   padding: 2px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 6px;
   background: transparent;
   cursor: pointer;
@@ -156,7 +156,7 @@
 /* Column settings and delete dialogs */
 
 .board-column-dialog {
-  border-color: rgba(var(--color-accent-rgb), 0.3);
+  border-color: rgba(var(--color-accent-rgb), calc(0.3 * var(--accent-strength)));
 }
 
 .board-column-dialog-kicker {
@@ -190,14 +190,14 @@
   height: 38px;
   box-sizing: border-box;
   padding: 0 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 8px;
   outline: none;
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
   font-size: 13px;
-  color-scheme: dark;
+  color-scheme: var(--color-scheme);
 }
 
 .board-column-dialog-fields input[type='text']:focus,
@@ -214,10 +214,10 @@
 
 .delete-dialog .board-column-warning {
   padding: 10px 12px;
-  border: 1px solid rgba(220, 168, 120, 0.35);
+  border: 1px solid rgba(var(--color-warning-rgb), 0.35);
   border-radius: 7px;
-  background: rgba(220, 168, 120, 0.08);
-  color: #dca878;
+  background: rgba(var(--color-warning-rgb), 0.08);
+  color: var(--color-warning);
 }
 
 .board-column-dialog-move {
@@ -229,7 +229,7 @@
 
 .board-column-dialog-move button {
   padding: 8px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: transparent;
   color: var(--color-text-soft);
@@ -238,7 +238,7 @@
 }
 
 .board-column-dialog-move button:hover:not(:disabled) {
-  border-color: rgba(var(--color-accent-rgb), 0.4);
+  border-color: var(--color-accent-line);
   color: var(--color-accent);
 }
 
@@ -249,17 +249,17 @@
 
 .board-column-dialog-move .board-column-dialog-delete {
   margin-left: auto;
-  border-color: rgba(255, 80, 80, 0.35);
-  color: #ff8d8d;
+  border-color: rgba(var(--color-danger-rgb), 0.35);
+  color: var(--color-danger-text);
 }
 
 .board-column-dialog-move .board-column-dialog-delete:hover:not(:disabled) {
-  border-color: rgba(255, 80, 80, 0.7);
-  color: #ffaaaa;
+  border-color: rgba(var(--color-danger-rgb), 0.7);
+  color: var(--color-danger-text-hover);
 }
 
 .delete-dialog-actions .board-column-dialog-save {
-  border-color: rgba(var(--color-accent-rgb), 0.5);
-  background: rgba(var(--color-accent-rgb), 0.12);
+  border-color: rgba(var(--color-accent-rgb), calc(0.5 * var(--accent-strength)));
+  background: rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength)));
   color: var(--color-accent);
 }

@@ -1,9 +1,10 @@
 import { UserButton, useUser } from '@clerk/react'
-import clerkAppearance from '../../clerkAppearance'
+import { useClerkAppearance } from '../../clerkAppearance'
 import './Header.css'
 
 function Header() {
   const { user } = useUser()
+  const clerkAppearance = useClerkAppearance()
   const greeting = user?.firstName
     ? `Welcome back, ${user.firstName}`
     : 'Welcome back'

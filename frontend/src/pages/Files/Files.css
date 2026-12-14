@@ -3,7 +3,7 @@
   padding: 36px 38px 46px;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #263545 #080b10;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 }
 
 
@@ -25,7 +25,7 @@
   width: 100%;
   height: 40px;
   padding: 0 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 8px;
   outline: none;
   background: var(--color-surface);
@@ -35,7 +35,7 @@
 }
 
 .files-project-selector select:focus {
-  border-color: rgba(95, 158, 216, 0.7);
+  border-color: rgba(var(--color-accent-soft-rgb), calc(0.7 * var(--accent-strength)));
 }
 
 .files-workspace {
@@ -48,21 +48,21 @@
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(
       135deg,
-      rgba(95, 158, 216, 0.55),
-      rgba(95, 158, 216, 0.08),
-      rgba(95, 158, 216, 0.28)
+      rgba(var(--color-accent-soft-rgb), calc(0.55 * var(--accent-strength))),
+      rgba(var(--color-accent-soft-rgb), calc(0.08 * var(--accent-strength))),
+      rgba(var(--color-accent-soft-rgb), calc(0.28 * var(--accent-strength)))
     ) border-box;
 }
 
 .files-workspace.files-drag-active {
-  border-color: rgba(95, 158, 216, 0.75);
+  border-color: rgba(var(--color-accent-soft-rgb), calc(0.75 * var(--accent-strength)));
   background:
-    linear-gradient(rgba(95, 158, 216, 0.055), rgba(95, 158, 216, 0.055)) padding-box,
+    linear-gradient(rgba(var(--color-accent-soft-rgb), calc(0.055 * var(--accent-strength))), rgba(var(--color-accent-soft-rgb), calc(0.055 * var(--accent-strength)))) padding-box,
     linear-gradient(
       135deg,
-      rgba(95, 158, 216, 0.85),
-      rgba(95, 158, 216, 0.18),
-      rgba(95, 158, 216, 0.55)
+      rgba(var(--color-accent-soft-rgb), calc(0.85 * var(--accent-strength))),
+      rgba(var(--color-accent-soft-rgb), calc(0.18 * var(--accent-strength))),
+      rgba(var(--color-accent-soft-rgb), calc(0.55 * var(--accent-strength)))
     ) border-box;
 }
 
@@ -119,7 +119,7 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: transparent;
   font-size: 1rem;
@@ -127,7 +127,7 @@
 }
 
 .files-back-button:hover {
-  border-color: rgba(95, 158, 216, 0.55);
+  border-color: var(--color-accent-line);
   color: var(--color-text);
 }
 
@@ -147,9 +147,9 @@
 
 .files-action-button {
   padding: 11px 16px;
-  border: 1px solid rgba(var(--color-accent-rgb), 0.45);
-  background: rgba(var(--color-accent-rgb), 0.10);
-  color: var(--color-accent);
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.45 * var(--accent-strength)));
+  background: rgba(var(--color-accent-rgb), calc(0.10 * var(--accent-strength)));
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 600;
   transition:
@@ -160,15 +160,15 @@
 
 .files-upload-button {
   padding: 11px 16px;
-  border: 1px solid rgba(95, 158, 216, 0.55);
-  background: rgba(95, 158, 216, 0.1);
-  color: #8bb9e8;
+  border: 1px solid rgba(var(--color-accent-soft-rgb), calc(0.55 * var(--accent-strength)));
+  background: rgba(var(--color-accent-soft-rgb), calc(0.1 * var(--accent-strength)));
+  color: var(--color-accent-soft-text);
   font-size: 13px;
   font-weight: 600;
 }
 
 .files-upload-button:hover:not(:disabled) {
-  background: rgba(95, 158, 216, 0.16);
+  background: rgba(var(--color-accent-soft-rgb), calc(0.16 * var(--accent-strength)));
 }
 
 .files-action-button:disabled,
@@ -185,10 +185,10 @@
   flex: 0 0 auto;
   margin: 14px 20px 0;
   padding: 10px 12px;
-  border: 1px solid rgba(190, 90, 90, 0.28);
+  border: 1px solid rgba(var(--color-danger-dim-rgb), 0.28);
   border-radius: 8px;
-  background: rgba(190, 90, 90, 0.06);
-  color: #dca0a0;
+  background: rgba(var(--color-danger-dim-rgb), 0.06);
+  color: var(--color-danger-dim);
   font-size: 0.74rem;
   line-height: 1.5;
 }
@@ -197,10 +197,10 @@
   flex: 0 0 auto;
   margin: 14px 20px 0;
   padding: 10px 12px;
-  border: 1px solid rgba(95, 158, 216, 0.28);
+  border: 1px solid rgba(var(--color-accent-soft-rgb), calc(0.28 * var(--accent-strength)));
   border-radius: 8px;
-  background: rgba(95, 158, 216, 0.06);
-  color: #9cc3e6;
+  background: rgba(var(--color-accent-soft-rgb), calc(0.06 * var(--accent-strength)));
+  color: var(--color-accent-soft-status);
   font-size: 0.74rem;
   line-height: 1.5;
 }
@@ -240,7 +240,7 @@
 }
 
 .files-row-main:hover .files-item-info strong {
-  color: #8bb9e8;
+  color: var(--color-accent-soft-text);
 }
 
 .files-item-icon {
@@ -252,8 +252,8 @@
   height: 38px;
   border: 1px solid var(--color-border);
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.018);
-  color: #7eaed9;
+  background: rgba(var(--color-overlay-rgb), 0.018);
+  color: var(--color-accent-soft-icon);
   font-size: 0.63rem;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -301,7 +301,7 @@
 }
 
 .files-row-actions button:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(var(--color-overlay-rgb), 0.04);
   color: var(--color-text);
 }
 
@@ -327,10 +327,10 @@
   width: 52px;
   height: 52px;
   margin-bottom: 18px;
-  border: 1px solid rgba(95, 158, 216, 0.3);
+  border: 1px solid rgba(var(--color-accent-soft-rgb), calc(0.3 * var(--accent-strength)));
   border-radius: 12px;
-  background: rgba(95, 158, 216, 0.06);
-  color: #6fa7da;
+  background: rgba(var(--color-accent-soft-rgb), calc(0.06 * var(--accent-strength)));
+  color: var(--color-accent-soft-empty);
   font-size: 1.5rem;
 }
 
@@ -357,7 +357,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  background: rgba(8, 14, 21, 0.86);
+  background: rgba(var(--color-drop-overlay-files-rgb), 0.86);
   backdrop-filter: blur(4px);
   color: var(--color-text);
   pointer-events: none;
@@ -380,7 +380,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(3, 7, 12, 0.78);
+  background: rgba(var(--color-backdrop-files-rgb), 0.78);
   backdrop-filter: blur(7px);
 }
 
@@ -396,11 +396,11 @@
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(
       135deg,
-      rgba(95, 158, 216, 0.55),
-      rgba(95, 158, 216, 0.08),
-      rgba(95, 158, 216, 0.28)
+      rgba(var(--color-accent-soft-rgb), calc(0.55 * var(--accent-strength))),
+      rgba(var(--color-accent-soft-rgb), calc(0.08 * var(--accent-strength))),
+      rgba(var(--color-accent-soft-rgb), calc(0.28 * var(--accent-strength)))
     ) border-box;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 24px 80px rgba(var(--color-shadow-rgb), 0.4);
 }
 
 .files-editor-modal {
@@ -435,7 +435,7 @@
 
 .files-modal-kicker {
   margin-bottom: 6px;
-  color: #5f9ed8;
+  color: var(--color-kicker);
   font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -459,7 +459,7 @@
   width: 30px;
   height: 30px;
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: transparent;
   font-size: 1.1rem;
@@ -498,11 +498,11 @@
 }
 
 .files-move-item:hover {
-  background: rgba(95, 158, 216, 0.08);
+  background: rgba(var(--color-accent-soft-rgb), calc(0.08 * var(--accent-strength)));
 }
 
 .files-move-item span {
-  color: #7eaed9;
+  color: var(--color-accent-soft-icon);
 }
 
 .files-move-item strong {
@@ -520,7 +520,7 @@
   border: 0;
   outline: none;
   resize: vertical;
-  background: #080d13;
+  background: var(--color-editor);
   color: var(--color-text);
   font-family: Consolas, 'Courier New', monospace;
   font-size: 0.78rem;
@@ -551,7 +551,7 @@
   min-height: 420px;
   padding: 20px;
   overflow: auto;
-  background: #080d13;
+  background: var(--color-editor);
 }
 
 .files-preview-content img {
@@ -565,7 +565,7 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: white;
+  background: var(--color-paper);
 }
 
 @media (max-width: 860px) {
@@ -675,17 +675,17 @@
   height: 40px;
   box-sizing: border-box;
   padding: 0 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   outline: none;
-  background: #080d13;
+  background: var(--color-editor);
   color: var(--color-text);
   font: inherit;
   font-size: 0.8rem;
 }
 
 .files-dialog-input:focus {
-  border-color: rgba(95, 158, 216, 0.65);
+  border-color: rgba(var(--color-accent-soft-rgb), calc(0.65 * var(--accent-strength)));
 }
 
 .files-dialog-actions {
@@ -696,23 +696,23 @@
 }
 
 .files-delete-dialog-overlay {
-  background: rgba(5, 7, 11, 0.78);
+  background: rgba(var(--color-backdrop-rgb), 0.78);
   backdrop-filter: blur(5px);
 }
 
 .files-delete-dialog {
   width: min(440px, 100%);
   padding: 26px;
-  border: 1px solid rgba(255, 80, 80, 0.28);
+  border: 1px solid rgba(var(--color-danger-rgb), 0.28);
   border-radius: 10px;
-  background: #0d131d;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  background: var(--color-dialog);
+  box-shadow: 0 24px 70px rgba(var(--color-shadow-rgb), 0.5);
 }
 
 .files-delete-dialog-kicker {
   display: block;
   margin-bottom: 8px;
-  color: #ff7777;
+  color: var(--color-danger-kicker);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -744,45 +744,45 @@
 }
 
 .files-delete-dialog-actions .files-delete-dialog-confirm {
-  border-color: rgba(255, 80, 80, 0.45);
-  background: rgba(255, 80, 80, 0.10);
-  color: #ff8d8d;
+  border-color: rgba(var(--color-danger-rgb), 0.45);
+  background: rgba(var(--color-danger-rgb), 0.10);
+  color: var(--color-danger-text);
 }
 
 .files-delete-dialog-actions .files-delete-dialog-confirm:hover {
-  border-color: rgba(255, 80, 80, 0.7);
-  background: rgba(255, 80, 80, 0.16);
-  color: #ffaaaa;
+  border-color: rgba(var(--color-danger-rgb), 0.7);
+  background: rgba(var(--color-danger-rgb), 0.16);
+  color: var(--color-danger-text-hover);
 }
 
 .files-replace-dialog {
-  border-color: rgba(95, 158, 216, 0.35);
+  border-color: rgba(var(--color-accent-soft-rgb), calc(0.35 * var(--accent-strength)));
 }
 
 .files-replace-dialog .files-delete-dialog-kicker {
-  color: #5f9ed8;
+  color: var(--color-kicker);
 }
 
 .files-replace-dialog .files-delete-dialog-confirm {
-  border-color: rgba(95, 158, 216, 0.45);
-  background: rgba(95, 158, 216, 0.10);
-  color: #8bb9e8;
+  border-color: rgba(var(--color-accent-soft-rgb), calc(0.45 * var(--accent-strength)));
+  background: rgba(var(--color-accent-soft-rgb), calc(0.10 * var(--accent-strength)));
+  color: var(--color-accent-soft-text);
 }
 
 .files-replace-dialog .files-delete-dialog-confirm:hover {
-  border-color: rgba(95, 158, 216, 0.7);
-  background: rgba(95, 158, 216, 0.16);
-  color: #a8cdf0;
+  border-color: rgba(var(--color-accent-soft-rgb), calc(0.7 * var(--accent-strength)));
+  background: rgba(var(--color-accent-soft-rgb), calc(0.16 * var(--accent-strength)));
+  color: var(--color-accent-soft-text-hover);
 }
 
 .files-row.files-folder-drag-active {
   border-radius: 8px;
-  background: rgba(95, 158, 216, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(95, 158, 216, 0.55);
+  background: rgba(var(--color-accent-soft-rgb), calc(0.12 * var(--accent-strength)));
+  box-shadow: inset 0 0 0 1px rgba(var(--color-accent-soft-rgb), calc(0.55 * var(--accent-strength)));
 }
 
 .files-row.files-folder-drag-active .files-item-info strong {
-  color: #a8cdf0;
+  color: var(--color-accent-soft-text-hover);
 }
 
 @media (max-width: 760px) {

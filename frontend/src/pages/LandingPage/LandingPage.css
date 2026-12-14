@@ -9,16 +9,16 @@
     ),
     radial-gradient(
       circle at 75% 18%,
-      rgba(22, 110, 210, 0.07),
+      rgba(var(--color-landing-glow-rgb), 0.07),
       transparent 30%
     ),
     radial-gradient(
       circle at 20% 85%,
-      rgba(8, 70, 135, 0.06),
+      rgba(var(--color-landing-glow-deep-rgb), 0.06),
       transparent 32%
     ),
-    #05070b;
-  color: #e7edf5;
+    var(--color-landing-background);
+  color: var(--color-heading);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -37,8 +37,8 @@
     radial-gradient(
       ellipse at center,
       transparent 32%,
-      rgba(0, 0, 0, 0.22) 68%,
-      rgba(0, 0, 0, 0.72) 100%
+      rgba(var(--color-shadow-rgb), 0.22) 68%,
+      rgba(var(--color-shadow-rgb), 0.72) 100%
     );
   pointer-events: none;
 }
@@ -87,7 +87,7 @@
 
 .landing-title {
   margin: 0;
-  color: #edf3fa;
+  color: var(--color-landing-title);
   font-size: clamp(2.5rem, 6vw, 5rem);
   font-weight: 500;
   letter-spacing: 0.22em;
@@ -101,7 +101,7 @@
 
 .landing-subtitle {
   margin: 18px 0 0;
-  color: #6f8297;
+  color: var(--color-landing-subtitle);
   font-size: 0.72rem;
   letter-spacing: 0.38em;
   text-transform: uppercase;
@@ -194,16 +194,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #b9e1ff;
+  color: var(--color-accent-pale);
   font-size: 0;
   background:
     radial-gradient(
       circle,
-      rgba(66, 165, 255, 0.22) 0%,
+      rgba(var(--color-accent-bright-rgb), 0.22) 0%,
       rgba(var(--color-accent-rgb), 0.09) 42%,
       transparent 72%
     );
-  border: 1px solid rgba(66, 165, 255, 0.38);
+  border: 1px solid rgba(var(--color-accent-bright-rgb), 0.38);
   box-shadow:
     0 0 18px rgba(var(--color-accent-rgb), 0.16);
   animation:
@@ -213,7 +213,7 @@
 .k-entity-core::after {
   content: "K";
   position: absolute;
-  color: #b9e1ff;
+  color: var(--color-accent-pale);
   font-size: 1.4rem;
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -227,7 +227,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #65b7ff;
+  background: var(--color-accent-particle);
   box-shadow:
     0 0 9px rgba(var(--color-accent-rgb), 0.7);
   animation:
@@ -240,7 +240,7 @@
 
 .landing-description {
   margin: 0;
-  color: #8c9aaa;
+  color: var(--color-landing-description);
   font-size: 0.95rem;
   letter-spacing: 0.08em;
 }
@@ -255,7 +255,7 @@
   background: rgba(var(--color-accent-rgb), 0.015);
   border: 1px solid rgba(var(--color-accent-rgb), 0.38);
   border-radius: 4px;
-  color: #dce8f4;
+  color: var(--color-landing-button);
   font-size: 0.75rem;
   letter-spacing: 0.2em;
   cursor: pointer;
@@ -270,7 +270,7 @@
 
 .landing-button:hover {
   background: rgba(var(--color-accent-rgb), 0.07);
-  border-color: rgba(66, 165, 255, 0.75);
+  border-color: rgba(var(--color-accent-bright-rgb), 0.75);
   box-shadow:
     0 0 25px rgba(var(--color-accent-rgb), 0.14);
   transform: translateY(-2px);

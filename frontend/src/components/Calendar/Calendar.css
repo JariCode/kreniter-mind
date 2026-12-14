@@ -19,7 +19,7 @@
 
 .calendar-view-switcher {
   display: flex;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   overflow: hidden;
 }
@@ -27,7 +27,7 @@
 .calendar-view-switcher-button {
   padding: 7px 12px;
   border: 0;
-  border-right: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border-control);
   background: var(--color-surface-light);
   color: var(--color-text-soft);
   font-size: 12px;
@@ -43,8 +43,8 @@
 }
 
 .calendar-view-switcher-button[aria-pressed='true'] {
-  background: rgba(var(--color-accent-rgb), 0.16);
-  color: var(--color-accent);
+  background: rgba(var(--color-accent-rgb), calc(0.16 * var(--accent-strength)));
+  color: var(--color-accent-text);
 }
 
 .calendar-nav {
@@ -56,7 +56,7 @@
 .calendar-nav-button,
 .calendar-nav-today {
   padding: 6px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: var(--color-surface-light);
   color: var(--color-text-soft);
@@ -66,7 +66,7 @@
 
 .calendar-nav-button:hover,
 .calendar-nav-today:hover {
-  border-color: rgba(var(--color-accent-rgb), 0.4);
+  border-color: var(--color-accent-line);
   color: var(--color-text);
 }
 
@@ -88,7 +88,7 @@
 }
 
 .calendar-period-label:hover {
-  border-color: var(--color-border);
+  border-color: var(--color-border-control);
 }
 
 .calendar-month-year-picker {
@@ -100,7 +100,7 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-surface);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 14px 34px rgba(var(--color-shadow-rgb), 0.4);
 }
 
 .calendar-picker-title {
@@ -121,13 +121,13 @@
 .calendar-picker-row select,
 .calendar-picker-row input {
   padding: 6px 8px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 6px;
   background: var(--color-surface-light);
   color: var(--color-text);
   font: inherit;
   font-size: 12px;
-  color-scheme: dark;
+  color-scheme: var(--color-scheme);
 }
 
 .calendar-picker-row input[type='number'] {
@@ -137,10 +137,10 @@
 .calendar-error {
   margin: 0;
   padding: 8px 12px;
-  border: 1px solid rgba(180, 70, 70, 0.3);
+  border: 1px solid rgba(var(--color-danger-muted-rgb), 0.3);
   border-radius: 6px;
-  background: rgba(180, 70, 70, 0.06);
-  color: #d58a8a;
+  background: rgba(var(--color-danger-muted-rgb), 0.06);
+  color: var(--color-danger-muted);
   font-size: 12px;
 }
 
@@ -210,13 +210,13 @@
 }
 
 .calendar-day-cell.is-outside {
-  background: rgba(255, 255, 255, 0.012);
-  opacity: 0.55;
+  background: rgba(var(--color-overlay-rgb), 0.012);
+  opacity: var(--calendar-outside-opacity);
 }
 
 .calendar-day-cell.is-today {
   border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px rgba(var(--color-accent-rgb), 0.4);
+  box-shadow: inset 0 0 0 1px rgba(var(--color-accent-rgb), calc(0.4 * var(--accent-strength)));
 }
 
 .calendar-day-number {
@@ -233,8 +233,8 @@
 
 .calendar-day-cell.is-today .calendar-day-number,
 .calendar-week-day.is-today .calendar-day-number {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
 }
 
 .calendar-day-items {
@@ -252,7 +252,7 @@
   padding: 2px 5px;
   border: 0;
   border-radius: 4px;
-  background: rgba(var(--color-accent-rgb), 0.14);
+  background: rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength)));
   color: var(--color-text);
   font-size: 10.5px;
   text-align: left;
@@ -264,11 +264,11 @@
 
 .calendar-event-pill:hover,
 .calendar-task-marker:hover {
-  background: rgba(var(--color-accent-rgb), 0.24);
+  background: rgba(var(--color-accent-rgb), calc(0.24 * var(--accent-strength)));
 }
 
 .calendar-task-marker {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(var(--color-overlay-rgb), 0.06);
   color: var(--color-text-soft);
   font-style: italic;
   cursor: default;
@@ -277,8 +277,8 @@
 /* The app's existing completed-green, reused here for a task's
    completed-date marker so it reads as distinct from start/due. */
 .calendar-task-marker-completed {
-  background: rgba(143, 191, 165, 0.16);
-  color: #8fbfa5;
+  background: rgba(var(--color-success-rgb), 0.16);
+  color: var(--color-success);
 }
 
 .calendar-more {
@@ -308,7 +308,7 @@
 
 .calendar-week-day.is-today {
   border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 1px rgba(var(--color-accent-rgb), 0.4);
+  box-shadow: inset 0 0 0 1px rgba(var(--color-accent-rgb), calc(0.4 * var(--accent-strength)));
 }
 
 .calendar-week-day-items {
@@ -328,7 +328,7 @@
 
 .calendar-event-time {
   flex-shrink: 0;
-  color: var(--color-muted);
+  color: var(--color-event-time);
   font-size: 9.5px;
 }
 
@@ -386,10 +386,10 @@
   max-width: 260px;
   box-sizing: border-box;
   padding: 12px 14px;
-  border: 1px solid #263545;
+  border: 1px solid var(--color-border-tooltip);
   border-radius: 8px;
-  background: #101720;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  background: var(--color-tooltip);
+  box-shadow: 0 10px 30px rgba(var(--color-shadow-rgb), 0.35);
   color: var(--color-text);
 }
 
@@ -453,7 +453,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(5, 7, 11, 0.78);
+  background: rgba(var(--color-backdrop-rgb), 0.78);
   backdrop-filter: blur(5px);
 }
 
@@ -464,8 +464,8 @@
   padding: 24px;
   border: 1px solid var(--color-border);
   border-radius: 10px;
-  background: #0d131d;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  background: var(--color-dialog);
+  box-shadow: 0 24px 70px rgba(var(--color-shadow-rgb), 0.5);
 }
 
 .calendar-modal-header {
@@ -475,7 +475,7 @@
 .calendar-modal-kicker {
   display: block;
   margin-bottom: 6px;
-  color: #5f9ed8;
+  color: var(--color-kicker);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -491,10 +491,10 @@
 .calendar-form-error {
   margin: 0 0 14px;
   padding: 9px 12px;
-  border: 1px solid rgba(180, 70, 70, 0.3);
+  border: 1px solid rgba(var(--color-danger-muted-rgb), 0.3);
   border-radius: 5px;
-  background: rgba(180, 70, 70, 0.06);
-  color: #d58a8a;
+  background: rgba(var(--color-danger-muted-rgb), 0.06);
+  color: var(--color-danger-muted);
   font-size: 12px;
 }
 
@@ -523,21 +523,21 @@
   width: 100%;
   box-sizing: border-box;
   padding: 9px 11px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 6px;
   outline: 0;
-  background: #0a0f17;
+  background: var(--color-input);
   color: var(--color-text);
   font: inherit;
   font-size: 13px;
-  color-scheme: dark;
+  color-scheme: var(--color-scheme);
 }
 
 .calendar-form-field input:focus,
 .calendar-form-field textarea:focus,
 .calendar-form-field select:focus {
-  border-color: rgba(var(--color-accent-rgb), 0.62);
-  box-shadow: 0 0 0 2px rgba(var(--color-accent-rgb), 0.12);
+  border-color: rgba(var(--color-accent-rgb), calc(0.62 * var(--accent-strength)));
+  box-shadow: 0 0 0 2px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength)));
 }
 
 .calendar-form-field textarea {
@@ -561,7 +561,7 @@
 .calendar-field-error {
   display: block;
   margin-top: 5px;
-  color: #ff9b9b;
+  color: var(--color-danger-message);
   font-size: 11px;
 }
 
@@ -582,14 +582,14 @@
 /* Higher specificity than the shared secondary-button rule below
    (.calendar-form-actions button), so this destructive styling wins. */
 .calendar-form-actions .calendar-form-delete {
-  border-color: rgba(255, 80, 80, 0.45);
-  background: rgba(255, 80, 80, 0.1);
-  color: #ff8d8d;
+  border-color: rgba(var(--color-danger-rgb), 0.45);
+  background: rgba(var(--color-danger-rgb), 0.1);
+  color: var(--color-danger-text);
 }
 
 .calendar-form-actions .calendar-form-delete:hover:not(:disabled) {
-  border-color: rgba(255, 80, 80, 0.7);
-  background: rgba(255, 80, 80, 0.16);
+  border-color: rgba(var(--color-danger-rgb), 0.7);
+  background: rgba(var(--color-danger-rgb), 0.16);
 }
 
 @media (max-width: 760px) {

@@ -6,7 +6,7 @@
   background:
     radial-gradient(
       circle at 75% 0%,
-      rgba(var(--color-accent-rgb), 0.035),
+      rgba(var(--color-accent-rgb), calc(0.035 * var(--accent-strength))),
       transparent 30%
     ),
     var(--color-background);

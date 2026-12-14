@@ -11,7 +11,7 @@
 .ai-entity::after {
   content: "";
   position: absolute;
-  border: 1px solid rgba(var(--color-accent-rgb), 0.2);
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.2 * var(--accent-strength)));
   transform: rotate(45deg);
   animation:
     ai-frame-pulse 6s ease-in-out infinite;
@@ -37,7 +37,7 @@
     linear-gradient(
       90deg,
       transparent,
-      rgba(var(--color-accent-rgb), 0.7),
+      rgba(var(--color-accent-rgb), calc(0.7 * var(--accent-strength))),
       transparent
     );
   opacity: 0.65;
@@ -60,15 +60,15 @@
   background:
     radial-gradient(
       circle,
-      #b9e1ff 0%,
-      var(--color-accent) 42%,
-      #064a91 100%
+      var(--color-entity-core-start) 0%,
+      var(--color-entity-core-middle) 42%,
+      var(--color-entity-core-end) 100%
     );
-  color: #05070b;
+  color: var(--color-entity-core-text);
   font-size: 0.62rem;
   font-weight: 700;
   box-shadow:
-    0 0 22px rgba(var(--color-accent-rgb), 0.18);
+    0 0 22px rgba(var(--color-accent-rgb), calc(0.18 * var(--accent-strength)));
   animation:
     ai-core-pulse 4s ease-in-out infinite;
 }

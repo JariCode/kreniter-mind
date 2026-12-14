@@ -23,10 +23,10 @@
 .reports-print-button {
   height: 40px;
   padding: 0 15px;
-  border: 1px solid rgba(var(--color-accent-rgb), 0.45);
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.45 * var(--accent-strength)));
   border-radius: 7px;
-  background: rgba(var(--color-accent-rgb), 0.10);
-  color: var(--color-accent);
+  background: rgba(var(--color-accent-rgb), calc(0.10 * var(--accent-strength)));
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -78,9 +78,9 @@
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(
       135deg,
-      rgba(var(--color-accent-rgb), 0.45),
-      rgba(var(--color-accent-rgb), 0.08),
-      rgba(var(--color-accent-rgb), 0.24)
+      rgba(var(--color-accent-rgb), calc(0.45 * var(--accent-strength))),
+      rgba(var(--color-accent-rgb), calc(0.08 * var(--accent-strength))),
+      rgba(var(--color-accent-rgb), calc(0.24 * var(--accent-strength)))
     ) border-box;
 }
 .reports-header-main {
@@ -269,7 +269,7 @@
   flex-direction: column;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #263545 #080b10;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 }
 .reports-task-list::-webkit-scrollbar,
 .reports-time-list::-webkit-scrollbar,
@@ -281,15 +281,15 @@
 .reports-time-list::-webkit-scrollbar-track,
 .reports-date-list::-webkit-scrollbar-track,
 .reports-note-list::-webkit-scrollbar-track {
-  background: #080b10;
+  background: var(--color-scrollbar-track);
 }
 .reports-task-list::-webkit-scrollbar-thumb,
 .reports-time-list::-webkit-scrollbar-thumb,
 .reports-date-list::-webkit-scrollbar-thumb,
 .reports-note-list::-webkit-scrollbar-thumb {
-  border: 2px solid #080b10;
+  border: 2px solid var(--color-scrollbar-track);
   border-radius: 6px;
-  background: #263545;
+  background: var(--color-scrollbar-thumb);
 }
 .reports-task-list::-webkit-scrollbar-thumb:hover,
 .reports-time-list::-webkit-scrollbar-thumb:hover,
@@ -344,16 +344,16 @@
 .reports-task-status {
   padding: 4px 7px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(var(--color-overlay-rgb), 0.05);
   color: var(--color-muted);
 }
 .reports-task-status-in-progress {
-  background: rgba(var(--color-accent-rgb), 0.10);
+  background: rgba(var(--color-accent-rgb), calc(0.10 * var(--accent-strength)));
   color: var(--color-accent);
 }
 .reports-task-status-completed {
-  background: rgba(143, 191, 165, 0.10);
-  color: #8fbfa5;
+  background: rgba(var(--color-success-rgb), 0.10);
+  color: var(--color-success);
 }
 .reports-time-row > div {
   display: flex;

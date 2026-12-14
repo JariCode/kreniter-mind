@@ -31,14 +31,14 @@
   display: block;
   margin-top: 3px;
   overflow: hidden;
-  color: #5caeff;
+  color: var(--color-repository);
   font-size: 12px;
   text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .project-repository:hover {
-  color: #8bc7ff;
+  color: var(--color-repository-hover);
   text-decoration: underline;
 }
 .project-list {
@@ -97,12 +97,12 @@
   text-transform: uppercase;
 }
 .project-status.active {
-  border-color: rgba(var(--color-accent-rgb), 0.3);
-  background: rgba(var(--color-accent-rgb), 0.08);
+  border-color: rgba(var(--color-accent-rgb), calc(0.3 * var(--accent-strength)));
+  background: rgba(var(--color-accent-rgb), calc(0.08 * var(--accent-strength)));
   color: var(--color-accent);
 }
 .project-status.completed {
-  color: #8fbfa5;
+  color: var(--color-success);
 }
 .project-status.archived {
   color: var(--color-muted);
@@ -114,7 +114,7 @@
 }
 .project-actions button {
   padding: 7px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 6px;
   background: transparent;
   color: var(--color-muted);
@@ -126,17 +126,17 @@
     background 0.18s ease;
 }
 .project-actions button:hover {
-  border-color: rgba(var(--color-accent-rgb), 0.4);
-  background: rgba(var(--color-accent-rgb), 0.08);
+  border-color: var(--color-accent-line);
+  background: rgba(var(--color-accent-rgb), calc(0.08 * var(--accent-strength)));
   color: var(--color-accent);
 }
 .projects-page {
   scrollbar-width: thin;
-  scrollbar-color: #263545 #080b10;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 }
 .project-form-grid textarea {
   scrollbar-width: thin;
-  scrollbar-color: #263545 #080b10;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 }
 .project-tracked-time {
   display: block;

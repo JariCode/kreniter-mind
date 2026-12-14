@@ -11,7 +11,7 @@
 .calendar-description {
   margin: 4px 0 0;
   max-width: 560px;
-  color: #858f9c;
+  color: var(--color-description);
   font-size: 0.82rem;
 }
 
@@ -28,7 +28,7 @@
   height: calc(100dvh - 267px);
   overflow: hidden;
   display: flex;
-  border: 1px solid rgba(var(--color-accent-rgb), 0.25);
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.25 * var(--accent-strength)));
   border-radius: 10px;
   padding: 18px;
   box-sizing: border-box;
@@ -39,11 +39,11 @@
     ) padding-box,
     linear-gradient(
       135deg,
-      rgba(var(--color-accent-rgb), 0.42),
-      rgba(var(--color-accent-rgb), 0.05),
-      rgba(var(--color-accent-rgb), 0.22)
+      rgba(var(--color-accent-rgb), calc(0.42 * var(--accent-strength))),
+      rgba(var(--color-accent-rgb), calc(0.05 * var(--accent-strength))),
+      rgba(var(--color-accent-rgb), calc(0.22 * var(--accent-strength)))
     ) border-box;
-  box-shadow: 0 0 28px rgba(var(--color-accent-rgb), 0.035);
+  box-shadow: 0 0 28px rgba(var(--color-accent-rgb), calc(0.035 * var(--accent-strength)));
 }
 
 .calendar-workspace .calendar-view {

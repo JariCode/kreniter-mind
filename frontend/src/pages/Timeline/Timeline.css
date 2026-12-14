@@ -2,7 +2,7 @@
 .timeline-kicker {
   display: block;
   margin-bottom: 4px;
-  color: #5f9ed8;
+  color: var(--color-kicker);
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -33,7 +33,7 @@
 .timeline-toolbar-btn {
   height: 38px;
   padding: 0 14px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: var(--color-surface);
   color: var(--color-text);
@@ -46,8 +46,8 @@
     box-shadow 0.18s ease;
 }
 .timeline-toolbar-btn:hover:not(:disabled) {
-  border-color: rgba(var(--color-accent-rgb), 0.45);
-  background: rgba(var(--color-accent-rgb), 0.1);
+  border-color: var(--color-accent-line);
+  background: rgba(var(--color-accent-rgb), calc(0.1 * var(--accent-strength)));
   color: var(--color-accent);
 }
 .timeline-toolbar-btn:focus-visible {
@@ -73,18 +73,18 @@
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: thin;
-  scrollbar-color: #263545 #080b10;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 }
 .timeline-scroll::-webkit-scrollbar {
   height: 10px;
 }
 .timeline-scroll::-webkit-scrollbar-track {
-  background: #080b10;
+  background: var(--color-scrollbar-track);
 }
 .timeline-scroll::-webkit-scrollbar-thumb {
-  border: 2px solid #080b10;
+  border: 2px solid var(--color-scrollbar-track);
   border-radius: 6px;
-  background: #263545;
+  background: var(--color-scrollbar-thumb);
 }
 .timeline-scroll::-webkit-scrollbar-thumb:hover {
   background: var(--color-accent);
@@ -108,7 +108,7 @@
 .timeline-header {
   min-height: 58px;
   border-bottom: 1px solid var(--color-border);
-  background: #0b1017;
+  background: var(--color-timeline-header);
 }
 .timeline-task-header {
   position: sticky;
@@ -119,7 +119,7 @@
   box-sizing: border-box;
   padding: 0 18px;
   border-right: 1px solid var(--color-border);
-  background: #0b1017;
+  background: var(--color-timeline-header);
   color: var(--color-muted);
   font-size: 11px;
   font-weight: 700;
@@ -140,7 +140,7 @@
   justify-content: center;
   box-sizing: border-box;
   padding-top: 11px;
-  border-right: 1px solid rgba(255, 255, 255, 0.035);
+  border-right: 1px solid rgba(var(--color-overlay-rgb), 0.035);
   color: var(--color-muted);
   font-size: 11px;
 }
@@ -150,7 +150,7 @@
 .timeline-date small {
   position: absolute;
   top: 28px;
-  color: #667789;
+  color: var(--color-faint-date);
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -160,7 +160,7 @@
 /* Rows */
 .timeline-row {
   min-height: 76px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+  border-bottom: 1px solid rgba(var(--color-overlay-rgb), 0.045);
 }
 .timeline-row:last-child {
   border-bottom: 0;
@@ -208,7 +208,7 @@
     color 0.15s ease;
 }
 .timeline-collapse-toggle:hover {
-  background: rgba(var(--color-accent-rgb), 0.1);
+  background: rgba(var(--color-accent-rgb), calc(0.1 * var(--accent-strength)));
   color: var(--color-accent);
 }
 .timeline-collapse-toggle:focus-visible {
@@ -243,7 +243,7 @@
   flex: 0 0 64px;
   min-height: 76px;
   box-sizing: border-box;
-  border-right: 1px solid rgba(255, 255, 255, 0.035);
+  border-right: 1px solid rgba(var(--color-overlay-rgb), 0.035);
 }
 
 /* Task bar */
@@ -283,13 +283,13 @@
     transform 0.15s ease;
 }
 .timeline-task-bar.status-todo {
-  background: #7f8b98;
+  background: var(--color-status-todo);
 }
 .timeline-task-bar.status-in-progress {
   background: var(--color-accent);
 }
 .timeline-task-bar.status-completed {
-  background: #8fbfa5;
+  background: var(--color-success);
 }
 .timeline-task-bar:hover {
   opacity: 1;
@@ -318,7 +318,7 @@
   width: 2px;
   height: 18px;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(var(--color-overlay-rgb), 0.8);
 }
 
 /* Tooltip */
@@ -344,10 +344,10 @@
   min-width: 210px;
   box-sizing: border-box;
   padding: 12px 14px;
-  border: 1px solid #263545;
+  border: 1px solid var(--color-border-tooltip);
   border-radius: 8px;
-  background: #101720;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  background: var(--color-tooltip);
+  box-shadow: 0 10px 30px rgba(var(--color-shadow-rgb), 0.35);
   color: var(--color-text);
   white-space: nowrap;
 }
@@ -384,7 +384,7 @@
   text-align: center;
 }
 .timeline-error {
-  color: #e08a8a;
+  color: var(--color-danger-timeline);
 }
 
 /* Mobile */

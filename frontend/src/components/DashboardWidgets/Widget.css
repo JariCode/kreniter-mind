@@ -12,9 +12,9 @@
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(
       135deg,
-      rgba(var(--color-accent-rgb), 0.55),
-      rgba(var(--color-accent-rgb), 0.12) 45%,
-      rgba(var(--color-accent-rgb), 0.28)
+      rgba(var(--color-accent-rgb), calc(0.55 * var(--accent-strength))),
+      rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength))) 45%,
+      rgba(var(--color-accent-rgb), calc(0.28 * var(--accent-strength)))
     ) border-box;
   border: 1px solid transparent;
   border-radius: 10px;
@@ -26,11 +26,11 @@
 }
 
 .dashboard-widget:hover {
-  border-color: rgba(var(--color-accent-rgb), 0.65);
+  border-color: rgba(var(--color-accent-rgb), calc(0.65 * var(--accent-strength)));
   box-shadow:
-    0 0 0 1px rgba(var(--color-accent-rgb), 0.14),
-    0 0 24px rgba(var(--color-accent-rgb), 0.16),
-    0 10px 30px rgba(0, 0, 0, 0.18);
+    0 0 0 1px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength))),
+    0 0 24px rgba(var(--color-accent-rgb), calc(0.16 * var(--accent-strength))),
+    0 10px 30px rgba(var(--color-shadow-rgb), 0.18);
 }
 
 .dashboard-widget[draggable='true'] {
@@ -80,7 +80,7 @@
 }
 
 .widget-drag-handle {
-  color: #718092;
+  color: var(--color-subtle);
   font-size: 15px;
   line-height: 1;
   letter-spacing: -2px;
@@ -100,7 +100,7 @@
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: #718092;
+  color: var(--color-subtle);
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -111,8 +111,8 @@
 }
 
 .widget-remove:hover {
-  border-color: rgba(var(--color-accent-rgb), 0.28);
-  background: rgba(var(--color-accent-rgb), 0.10);
+  border-color: rgba(var(--color-accent-rgb), calc(0.28 * var(--accent-strength)));
+  background: rgba(var(--color-accent-rgb), calc(0.10 * var(--accent-strength)));
   color: var(--color-accent);
 }
 

@@ -1,151 +1,172 @@
-const clerkAppearance = {
-  variables: {
-    colorPrimary: '#1688ff',
-    colorBackground: '#0d131d',
-    colorInputBackground: '#080b10',
-    colorInputForeground: '#e7edf5',
-    colorForeground: '#e7edf5',
-    colorMutedForeground: '#718092',
-    colorBorder: '#202730',
-    colorDanger: '#ef4444',
-    colorModalBackdrop: 'rgba(5, 7, 11, 0.82)',
-    borderRadius: '10px',
-  },
+import { useMemo } from 'react'
+import { useTheme } from './utils/theme'
 
-  options: {
-    privacyPageUrl: '',
-  },
-
-  elements: {
-    modalBackdrop: {
-      backgroundColor: 'rgba(5, 7, 11, 0.82)',
-      backdropFilter: 'blur(6px)',
-    },
-
-    card: {
-      backgroundColor: '#0d131d',
-      border: 'none',
-      borderRadius: '10px',
-      boxShadow: 'none',
-    },
-
-    cardBox: {
-      backgroundColor: '#0d131d',
-      border: '1px solid rgba(22, 136, 255, 0.38)',
-      borderRadius: '10px',
-      boxShadow:
-        '0 0 0 1px rgba(22, 136, 255, 0.14), 0 0 24px rgba(22, 136, 255, 0.16), 0 10px 30px rgba(0, 0, 0, 0.18)',
-    },
-
-    footer: {
-      backgroundColor: '#0d131d',
-      borderTop: '1px solid #202730',
-    },
-
-    headerTitle: {
-      color: '#e7edf5',
-    },
-
-    headerSubtitle: {
-      color: '#718092',
-    },
-
-    formFieldLabel: {
-      color: '#b7c2ce',
-    },
-
-    formFieldInput: {
-      backgroundColor: '#080b10',
-      borderColor: '#202730',
-      color: '#e7edf5',
-    },
-
-    formFieldInputShowPasswordButton: {
-      color: '#718092',
-    },
-
-    formButtonPrimary: {
-      backgroundColor: '#1688ff',
-      color: '#ffffff',
-      boxShadow:
-        '0 0 0 1px rgba(22, 136, 255, 0.14), 0 0 18px rgba(22, 136, 255, 0.18)',
-    },
-
-    formButtonPrimaryHover: {
-      backgroundColor: '#1688ff',
-      boxShadow:
-        '0 0 0 1px rgba(22, 136, 255, 0.22), 0 0 24px rgba(22, 136, 255, 0.30)',
-    },
-
-    socialButtonsBlockButton: {
-      backgroundColor: '#111a26',
-      border: '1px solid #202730',
-      color: '#e7edf5',
-      boxShadow: '0 0 0 1px rgba(255, 255, 255, 0.02)',
-    },
-
-    socialButtonsBlockButtonText: {
-      color: '#e7edf5',
-    },
-
-    socialButtonsBlockButtonHover: {
-      backgroundColor: '#151f2c',
-      borderColor: 'rgba(22, 136, 255, 0.55)',
-      boxShadow:
-        '0 0 0 1px rgba(22, 136, 255, 0.12), 0 0 18px rgba(22, 136, 255, 0.14)',
-    },
-
-    footerActionLink: {
-      color: '#1688ff',
-    },
-
-    footerActionText: {
-      color: '#718092',
-    },
-
-    identityPreviewText: {
-      color: '#e7edf5',
-    },
-
-    identityPreviewEditButton: {
-      color: '#1688ff',
-    },
-
-    navbar: {
-      backgroundColor: '#0d131d',
-      borderRight: '1px solid #202730',
-    },
-
-    navbarButton: {
-      color: '#b7c2ce',
-    },
-
-    navbarButtonActive: {
-      color: '#e7edf5',
-      backgroundColor: 'rgba(22, 136, 255, 0.10)',
-    },
-
-    profileSectionPrimaryButton: {
-      color: '#1688ff',
-    },
-
-    profileSectionContent: {
-      color: '#e7edf5',
-    },
-
-    profileSectionTitle: {
-      color: '#e7edf5',
-    },
-
-    menuButton: {
-      color: '#b7c2ce',
-    },
-
-    menuButtonHover: {
-      backgroundColor: '#151f2c',
-      color: '#e7edf5',
-    },
-  },
+// Clerk calculates shades from its variables, so it needs the color values
+// themselves. The elements below are plain CSS and can use the tokens.
+function readToken(name) {
+  return window
+    .getComputedStyle(document.documentElement)
+    .getPropertyValue(`--color-${name}`)
+    .trim()
 }
 
-export default clerkAppearance
+function createClerkAppearance() {
+  return {
+    variables: {
+      colorPrimary: readToken('accent'),
+      colorBackground: readToken('dialog'),
+      colorInputBackground: readToken('input-deep'),
+      colorInputForeground: readToken('heading'),
+      colorForeground: readToken('heading'),
+      colorMutedForeground: readToken('subtle'),
+      colorBorder: readToken('border-nav'),
+      colorDanger: readToken('danger-clerk'),
+      colorModalBackdrop: `rgba(${readToken('backdrop-rgb')}, 0.82)`,
+      borderRadius: '10px',
+    },
+
+    options: {
+      privacyPageUrl: '',
+    },
+
+    elements: {
+      modalBackdrop: {
+        backgroundColor: 'rgba(var(--color-backdrop-rgb), 0.82)',
+        backdropFilter: 'blur(6px)',
+      },
+
+      card: {
+        backgroundColor: 'var(--color-dialog)',
+        border: 'none',
+        borderRadius: '10px',
+        boxShadow: 'none',
+      },
+
+      cardBox: {
+        backgroundColor: 'var(--color-dialog)',
+        border: '1px solid rgba(var(--color-accent-rgb), calc(0.38 * var(--accent-strength)))',
+        borderRadius: '10px',
+        boxShadow:
+          '0 0 0 1px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength))), 0 0 24px rgba(var(--color-accent-rgb), calc(0.16 * var(--accent-strength))), 0 10px 30px rgba(var(--color-shadow-rgb), 0.18)',
+      },
+
+      footer: {
+        backgroundColor: 'var(--color-dialog)',
+        borderTop: '1px solid var(--color-border-nav)',
+      },
+
+      headerTitle: {
+        color: 'var(--color-heading)',
+      },
+
+      headerSubtitle: {
+        color: 'var(--color-subtle)',
+      },
+
+      formFieldLabel: {
+        color: 'var(--color-text-dim)',
+      },
+
+      formFieldInput: {
+        backgroundColor: 'var(--color-input-deep)',
+        borderColor: 'var(--color-border-control)',
+        color: 'var(--color-heading)',
+      },
+
+      formFieldInputShowPasswordButton: {
+        color: 'var(--color-subtle)',
+      },
+
+      formButtonPrimary: {
+        backgroundColor: 'var(--color-accent-fill)',
+        color: 'var(--color-on-accent)',
+        boxShadow:
+          '0 0 0 1px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength))), 0 0 18px rgba(var(--color-accent-rgb), calc(0.18 * var(--accent-strength)))',
+      },
+
+      formButtonPrimaryHover: {
+        backgroundColor: 'var(--color-accent-fill-hover)',
+        boxShadow:
+          '0 0 0 1px rgba(var(--color-accent-rgb), calc(0.22 * var(--accent-strength))), 0 0 24px rgba(var(--color-accent-rgb), calc(0.30 * var(--accent-strength)))',
+      },
+
+      socialButtonsBlockButton: {
+        backgroundColor: 'var(--color-menu-item)',
+        border: '1px solid var(--color-border-control)',
+        color: 'var(--color-heading)',
+        boxShadow: '0 0 0 1px rgba(var(--color-overlay-rgb), 0.02)',
+      },
+
+      socialButtonsBlockButtonText: {
+        color: 'var(--color-heading)',
+      },
+
+      socialButtonsBlockButtonHover: {
+        backgroundColor: 'var(--color-menu-hover)',
+        borderColor: 'rgba(var(--color-accent-rgb), calc(0.55 * var(--accent-strength)))',
+        boxShadow:
+          '0 0 0 1px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength))), 0 0 18px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength)))',
+      },
+
+      footerActionLink: {
+        color: 'var(--color-accent)',
+      },
+
+      footerActionText: {
+        color: 'var(--color-subtle)',
+      },
+
+      identityPreviewText: {
+        color: 'var(--color-heading)',
+      },
+
+      identityPreviewEditButton: {
+        color: 'var(--color-accent)',
+      },
+
+      navbar: {
+        backgroundColor: 'var(--color-dialog)',
+        borderRight: '1px solid var(--color-border-nav)',
+      },
+
+      navbarButton: {
+        color: 'var(--color-text-dim)',
+      },
+
+      navbarButtonActive: {
+        color: 'var(--color-heading)',
+        backgroundColor: 'rgba(var(--color-accent-rgb), calc(0.10 * var(--accent-strength)))',
+      },
+
+      profileSectionPrimaryButton: {
+        color: 'var(--color-accent)',
+      },
+
+      profileSectionContent: {
+        color: 'var(--color-heading)',
+      },
+
+      profileSectionTitle: {
+        color: 'var(--color-heading)',
+      },
+
+      menuButton: {
+        color: 'var(--color-text-dim)',
+      },
+
+      menuButtonHover: {
+        backgroundColor: 'var(--color-menu-hover)',
+        color: 'var(--color-heading)',
+      },
+    },
+  }
+}
+
+// Clerk's components in the colors of the current theme
+export function useClerkAppearance() {
+  const theme = useTheme()
+
+  // The token values read above depend on the theme
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => createClerkAppearance(), [theme])
+}

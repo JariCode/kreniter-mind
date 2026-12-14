@@ -3,7 +3,7 @@
 .time-kicker {
   display: block;
   margin-bottom: 4px;
-  color: #5f9ed8;
+  color: var(--color-kicker);
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -86,13 +86,13 @@
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
     linear-gradient(
       135deg,
-      rgba(255, 255, 255, 0.18),
-      rgba(var(--color-accent-rgb), 0.45),
+      rgba(var(--color-overlay-rgb), 0.18),
+      rgba(var(--color-accent-rgb), calc(0.45 * var(--accent-strength))),
       var(--color-border)
     ) border-box;
   box-shadow:
-    0 0 24px rgba(var(--color-accent-rgb), 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.025);
+    0 0 24px rgba(var(--color-accent-rgb), calc(0.08 * var(--accent-strength))),
+    inset 0 1px 0 rgba(var(--color-overlay-rgb), 0.025);
 }
 
 .time-project-total-project {

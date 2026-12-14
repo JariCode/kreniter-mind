@@ -21,6 +21,7 @@ import Calendar from '../../pages/Calendar/Calendar'
 import Files from '../../pages/Files/Files'
 import Assistant from '../../pages/AI/Assistant'
 import Reports from '../../pages/Reports/Reports'
+import Settings from '../../pages/Settings/Settings'
 import {
   createConversation,
   sendMessage,
@@ -386,6 +387,10 @@ function MainContent({
 
   if (activeView === 'ai-assistant') {
     return <Assistant />
+  }
+
+  if (activeView === 'settings') {
+    return <Settings />
   }
 
   const openTasks = tasks.filter(
@@ -977,8 +982,10 @@ function MainContent({
                         style={
                           getTaskColumn(task)
                             ? {
-                                color:
-                                  getTaskColumn(task).color,
+                                // Darkened in the light theme only
+                                color: `color-mix(in srgb, ${
+                                  getTaskColumn(task).color
+                                } var(--column-text-mix), black)`,
                               }
                             : undefined
                         }
@@ -1032,7 +1039,7 @@ function MainContent({
                           alignItems: 'center',
                           gap: '6px',
                           marginBottom: '7px',
-                          color: '#6eb7f5',
+                          color: 'var(--color-tracking)',
                           fontSize: '0.61rem',
                           fontWeight: 600,
                           letterSpacing: '0.08em',
@@ -1044,9 +1051,9 @@ function MainContent({
                             width: '5px',
                             height: '5px',
                             borderRadius: '50%',
-                            background: '#1688ff',
+                            background: 'var(--color-accent)',
                             boxShadow:
-                              '0 0 8px rgba(22, 136, 255, 0.7)',
+                              '0 0 8px rgba(var(--color-accent-rgb), calc(0.7 * var(--accent-strength)))',
                           }}
                         />
                         Tracking
@@ -1345,10 +1352,10 @@ function MainContent({
                     const statusClass =
                       getTaskColumn(task)?.color ||
                       (taskCategory === 'completed'
-                        ? '#8fbfa5'
+                        ? 'var(--color-success)'
                         : taskCategory === 'in-progress'
-                          ? '#1688ff'
-                          : '#7f8b98')
+                          ? 'var(--color-accent)'
+                          : 'var(--color-status-todo)')
 
                     return (
                       <div
@@ -1384,7 +1391,7 @@ function MainContent({
                             borderRadius:
                               '4px',
                             background:
-                              'rgba(255, 255, 255, 0.045)',
+                              'rgba(var(--color-overlay-rgb), 0.045)',
                           }}
                         >
                           <div
@@ -1702,7 +1709,7 @@ function MainContent({
                         style={{
                           display: 'block',
                           overflow: 'hidden',
-                          color: '#e7edf5',
+                          color: 'var(--color-heading)',
                           fontSize: '13px',
                           fontWeight: 600,
                           textOverflow: 'ellipsis',

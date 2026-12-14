@@ -1,4 +1,24 @@
+/* =========================================================
+   Theme colors
+   Every theme color in the app comes from these tokens (the colors users
+   pick for columns and projects are data). The dark theme is the default. The light theme only changes token values, through the
+   data-theme attribute on <html> (see utils/theme.js).
+   ========================================================= */
+
 :root {
+  --color-scheme: dark;
+
+  /* How much of a column's own color its text keeps; the rest is black */
+  --column-text-mix: 100%;
+
+  /* Days of other months; dimmed only as far
+     as their text stays readable */
+  --calendar-outside-opacity: 0.91;
+
+  /* Multiplies the opacity of every accent glow, tint and focus ring */
+  --accent-strength: 1;
+
+  /* Base */
   --color-background: #08090b;
   --color-surface: #101216;
   --color-surface-light: #16191e;
@@ -9,6 +29,435 @@
   --color-muted: #85888d;
   --color-accent: #1688ff;
   --color-accent-rgb: 22, 136, 255;
+
+  /* Text */
+  --color-heading: #e7edf5;
+  --color-column-heading: #dce5ef;
+  --color-text-dim: #b7c2ce;
+  --color-chat-user: #d9e8f7;
+  --color-form-label: #9aa8b8;
+  --color-description: #858f9c;
+  --color-subtle: #778698;
+  --color-nav-hover: #b8c8d8;
+  --color-nav-active: #e3edf7;
+  --color-faint: #738190;
+  --color-faint-label: #6f7f90;
+  --color-faint-text: #6f7e8e;
+  --color-faint-date: #6f8092;
+  --color-faint-empty: #6e7d90;
+  --color-placeholder: #768597;
+  --color-event-time: #929599;
+  --color-on-accent: #ffffff;
+
+  /* Surfaces */
+  --color-sidebar: #080b10;
+  --color-input-deep: #080b10;
+  --color-input: #0a0f17;
+  --color-dialog: #0d131d;
+  --color-menu-item: #111a26;
+  --color-menu-hover: #151f2c;
+  --color-tooltip: #101720;
+  --color-column: #0a0f15;
+  --color-column-hover: #0c131b;
+  --color-card: #111821;
+  --color-card-hover: #131b25;
+  --color-note: #111720;
+  --color-timeline-header: #0b1017;
+  --color-editor: #080d13;
+  --color-conversations: rgba(5, 7, 11, 0.22);
+  --color-paper: white;
+
+  /* Translucent layers, used as rgba(var(--color-x-rgb), alpha) */
+  --color-overlay-rgb: 255, 255, 255;
+  --color-shadow-rgb: 0, 0, 0;
+  --color-backdrop-rgb: 5, 7, 11;
+  --color-backdrop-files-rgb: 3, 7, 12;
+  --color-header-rgb: 8, 11, 16;
+  --color-panel-rgb: 13, 19, 29;
+  --color-drop-overlay-rgb: 10, 15, 23;
+  --color-drop-overlay-files-rgb: 8, 14, 21;
+
+  /* Borders and scrollbars */
+  /* Fields and secondary buttons: at least 3:1 against what is around them */
+  --color-border-control: #5f6b79;
+  --color-border-nav: #202730;
+  --color-border-status: #242d38;
+  --color-border-strong: #29343f;
+  --color-border-tooltip: #263545;
+  --color-border-hover: #7a8797;
+  --color-scrollbar-thumb: #263545;
+  --color-scrollbar-track: #080b10;
+
+  /* Accents */
+  /* Accent text on tinted backgrounds, and the edge of a hovered control */
+  --color-accent-text: #3397ff;
+  --color-accent-line: #1a70cc;
+  /* Filled buttons: just dark enough for white text (4.5:1) */
+  --color-accent-fill: #0f74e2;
+  --color-accent-fill-hover: #0b65ca;
+  --color-accent-pale: #b9e1ff;
+  --color-accent-particle: #65b7ff;
+  --color-accent-bright-rgb: 66, 165, 255;
+  --color-kicker: #5f9ed8;
+  --color-tracking: #6eb7f5;
+  --color-link-action: #5faeff;
+  --color-link-hover: #4da3ff;
+  --color-repository: #5caeff;
+  --color-repository-hover: #8bc7ff;
+  --color-accent-soft-rgb: 95, 158, 216;
+  --color-accent-soft-text: #8bb9e8;
+  --color-accent-soft-text-hover: #a8cdf0;
+  --color-accent-soft-status: #9cc3e6;
+  --color-accent-soft-icon: #7eaed9;
+  --color-accent-soft-empty: #6fa7da;
+  --color-entity-core-start: #b9e1ff;
+  --color-entity-core-middle: #1688ff;
+  --color-entity-core-end: #064a91;
+  --color-entity-core-text: #05070b;
+
+  /* Statuses */
+  --color-danger-rgb: 255, 80, 80;
+  --color-danger-muted-rgb: 180, 70, 70;
+  --color-danger-dim-rgb: 190, 90, 90;
+  --color-danger-stop-rgb: 220, 80, 80;
+  --color-danger-kicker: #ff7777;
+  --color-danger-text: #ff8d8d;
+  --color-danger-text-hover: #ffaaaa;
+  --color-danger-message: #ff9b9b;
+  --color-danger-notes: #ff9696;
+  --color-danger-muted: #d58a8a;
+  --color-danger-dim: #dca0a0;
+  --color-danger-stop: #e99a9a;
+  --color-danger-timeline: #e08a8a;
+  --color-danger-icon: #d66;
+  --color-danger-clerk: #ef4444;
+  --color-warning: #dca878;
+  --color-warning-rgb: 220, 168, 120;
+  --color-warning-priority-rgb: 255, 160, 80;
+  --color-pause: #f0c987;
+  --color-pause-rgb: 255, 180, 70;
+  --color-success: #8fbfa5;
+  --color-success-rgb: 143, 191, 165;
+  --color-note-medium: #f59e0b;
+  --color-note-high: #ff5050;
+  --color-status-todo: #7f8b98;
+
+  /* Landing page, always shown in the dark theme */
+  --color-landing-background: #05070b;
+  --color-landing-title: #edf3fa;
+  --color-landing-subtitle: #768a9f;
+  --color-landing-description: #8c9aaa;
+  --color-landing-button: #dce8f4;
+  --color-landing-glow-rgb: 22, 110, 210;
+  --color-landing-glow-deep-rgb: 8, 70, 135;
+}
+
+/* Screen only: printing always uses the values above, so a printed report
+   looks the same in both themes. Tokens left out here have the same value
+   in both themes. */
+@media screen {
+  :root[data-theme='light'] {
+    --color-scheme: light;
+    --column-text-mix: 40%;
+    --calendar-outside-opacity: 1;
+    --accent-strength: 2;
+    --panel-gradient: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.3),
+      rgba(var(--color-accent-rgb), 0.02)
+    );
+
+    /* Base */
+    --color-background: #d5e0f0;
+    --color-surface: #eaf2fc;
+    --color-surface-light: #dfe9f7;
+    --color-border: #a9c0dd;
+    --color-border-soft: rgba(20, 78, 160, 0.16);
+    --color-text: #1b2330;
+    --color-text-soft: #222d40;
+    --color-muted: #263247;
+    --color-accent: #04357a;
+    --color-accent-rgb: 0, 102, 224;
+    --color-accent-line: #1a67c4;
+    --color-accent-text: #04357a;
+    --color-panel-edge: #7fa9de;
+
+    /* Text */
+    --color-heading: #1b2330;
+    --color-column-heading: #1b2330;
+    --color-text-dim: #222d40;
+    --color-chat-user: #1b2330;
+    --color-form-label: #263247;
+    --color-description: #263247;
+    --color-subtle: #263247;
+    --color-nav-hover: #1b2330;
+    --color-nav-active: #1b2330;
+    --color-faint: #2a364b;
+    --color-faint-label: #2a364b;
+    --color-faint-text: #2a364b;
+    --color-faint-date: #2a364b;
+    --color-faint-empty: #2a364b;
+    --color-placeholder: #2a364b;
+    --color-event-time: #263247;
+
+    /* Surfaces */
+    --color-sidebar: #c8d7eb;
+    --color-input-deep: #f2f7ff;
+    --color-input: #f2f7ff;
+    --color-dialog: #eaf2fc;
+    --color-menu-item: #dfe9f8;
+    --color-menu-hover: #d3e1f5;
+    --color-tooltip: #edf4fe;
+    --color-column: #dfe9f6;
+    --color-column-hover: #dce7f5;
+    --color-card: #eef5fd;
+    --color-card-hover: #f4f9ff;
+    --color-note: #eef5fd;
+    --color-timeline-header: #dce7f5;
+    --color-editor: #f2f7ff;
+    --color-conversations: #e1ebf8;
+
+    /* Translucent layers, used as rgba(var(--color-x-rgb), alpha) */
+    --color-overlay-rgb: 16, 42, 84;
+    --color-shadow-rgb: 38, 72, 120;
+    --color-backdrop-rgb: 52, 72, 102;
+    --color-backdrop-files-rgb: 52, 72, 102;
+    --color-header-rgb: 200, 215, 235;
+    --color-panel-rgb: 234, 242, 252;
+    --color-drop-overlay-rgb: 213, 224, 240;
+    --color-drop-overlay-files-rgb: 213, 224, 240;
+
+    /* Borders and scrollbars */
+    --color-border-control: #4a6c97;
+    --color-border-nav: #a6bddb;
+    --color-border-status: #a9c0dd;
+    --color-border-strong: #9db7d6;
+    --color-border-tooltip: #a9c0dd;
+    --color-border-hover: #35577f;
+    --color-scrollbar-thumb: #5c7ca5;
+    --color-scrollbar-track: #d9e4f3;
+
+    /* Accents */
+    --color-accent-fill: #04357a;
+    --color-accent-fill-hover: #032a60;
+    --color-accent-pale: #04357a;
+    --color-accent-particle: #1688ff;
+    --color-kicker: #0f3a66;
+    --color-tracking: #0f3a66;
+    --color-link-action: #04357a;
+    --color-link-hover: #032a60;
+    --color-repository: #04357a;
+    --color-accent-soft-rgb: 40, 100, 170;
+    --color-repository-hover: #032a60;
+    --color-accent-soft-text: #0f3a66;
+    --color-accent-soft-text-hover: #0b2c4f;
+    --color-accent-soft-status: #0f3a66;
+    --color-accent-soft-icon: #0f3a66;
+    --color-accent-soft-empty: #0f3a66;
+
+    /* Statuses */
+    --color-danger-kicker: #921a11;
+    --color-danger-text: #921a11;
+    --color-danger-text-hover: #74130c;
+    --color-danger-message: #921a11;
+    --color-danger-notes: #921a11;
+    --color-danger-muted: #921a11;
+    --color-danger-dim: #921a11;
+    --color-danger-stop: #921a11;
+    --color-danger-timeline: #921a11;
+    --color-danger-icon: #921a11;
+    --color-danger-clerk: #921a11;
+    --color-warning: #6d3908;
+    --color-pause: #6d3908;
+    --color-success: #175236;
+    --color-note-medium: #6d3908;
+    --color-note-high: #921a11;
+    --color-status-todo: #5c6976;
+  }
+
+  /* A soft blue glow from the top left and bottom right of the window */
+  :root[data-theme='light'] .dashboard {
+    background:
+      radial-gradient(
+        circle at 12% 0%,
+        rgba(var(--color-accent-rgb), 0.1),
+        transparent 48%
+      ) fixed,
+      radial-gradient(
+        circle at 100% 100%,
+        rgba(var(--color-accent-rgb), 0.09),
+        transparent 46%
+      ) fixed,
+      var(--color-background);
+  }
+
+  /* Panels, cards and dialogs: a light vertical gradient over their own color */
+  :root[data-theme='light'] :is(
+    .widget-library,
+    .settings-sections,
+    .project-form-panel,
+    .task-form-panel,
+    .note-form-panel,
+    .projects-list,
+    .tasks-list,
+    .time-task-list,
+    .timeline-panel,
+    .reports-empty,
+    .reports-summary-card,
+    .reports-section,
+    .note-item,
+    .calendar-modal,
+    .delete-dialog,
+    .files-delete-dialog
+  ),
+  :root[data-theme='light'] .task-column .task-item {
+    background-image: var(--panel-gradient);
+  }
+
+  /* The same for panels whose border is a gradient too */
+  :root[data-theme='light'] :is(
+    .dashboard-widget,
+    .assistant-workspace,
+    .calendar-workspace,
+    .files-workspace:not(.files-drag-active),
+    .files-modal,
+    .files-editor-modal,
+    .files-preview-modal,
+    .reports-header-panel,
+    .time-project-total
+  ) {
+    background:
+      var(--panel-gradient) padding-box,
+      linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+      linear-gradient(
+        135deg,
+        var(--color-panel-edge),
+        var(--color-border) 45%,
+        var(--color-panel-edge)
+      ) border-box;
+  }
+
+  /* Edges of cards and dialogs are decoration: lighter than the edges of
+     fields and buttons (--color-border-control) */
+  :root[data-theme='light'] .note-item {
+    border-color: var(--color-border);
+  }
+
+  :root[data-theme='light'] :is(
+    .dashboard-widget,
+    .notes-column,
+    .task-column .task-item
+  ):hover,
+  :root[data-theme='light'] :is(.board-column-dialog, .files-replace-dialog) {
+    border-color: var(--color-panel-edge);
+  }
+
+  :root[data-theme='light'] :is(
+    .cl-cardBox,
+    .cl-userButtonPopoverCard,
+    .cl-userProfile
+  ) {
+    border-color: var(--color-panel-edge) !important;
+  }
+
+  /* A thin blue line along the top edge */
+  :root[data-theme='light'] :is(
+    .dashboard-widget,
+    .widget-library,
+    .settings-sections,
+    .project-form-panel,
+    .task-form-panel,
+    .note-form-panel,
+    .projects-list,
+    .tasks-list,
+    .time-task-list,
+    .time-project-total,
+    .timeline-panel,
+    .files-workspace,
+    .assistant-workspace,
+    .calendar-workspace,
+    .calendar-modal,
+    .reports-empty,
+    .reports-header-panel,
+    .reports-summary-card,
+    .reports-section,
+    .note-item
+  ),
+  :root[data-theme='light'] .task-column .task-item {
+    border-top-color: var(--color-panel-edge);
+  }
+
+  /* A soft shadow lifts the panels from the background. :where() keeps the
+     rule weaker than any shadow of their own. */
+  :where(:root[data-theme='light']) :where(
+    .dashboard-widget,
+    .widget-library,
+    .settings-sections,
+    .project-form-panel,
+    .task-form-panel,
+    .note-form-panel,
+    .projects-list,
+    .tasks-list,
+    .time-task-list,
+    .timeline-panel,
+    .files-workspace,
+    .reports-empty,
+    .reports-header-panel,
+    .reports-summary-card,
+    .reports-section
+  ),
+  :root[data-theme='light'] .assistant-workspace,
+  :root[data-theme='light'] .calendar-workspace,
+  :root[data-theme='light'] .time-project-total {
+    box-shadow:
+      0 1px 2px rgba(var(--color-shadow-rgb), 0.1),
+      0 8px 24px rgba(var(--color-shadow-rgb), 0.14);
+  }
+
+  /* The current page in the sidebar */
+  :root[data-theme='light'] .sidebar-item.active {
+    border-color: rgba(var(--color-accent-rgb), 0.45);
+    background: rgba(var(--color-accent-rgb), 0.22);
+  }
+
+  :root[data-theme='light'] .sidebar-item.active::before {
+    top: 7px;
+    width: 4px;
+    height: 22px;
+  }
+
+  /* Thin text is hard to read on a light background. Text with a weight of
+     its own keeps it. */
+  :root[data-theme='light'] body,
+  :root[data-theme='light'] .sidebar-item {
+    font-weight: 500;
+  }
+}
+
+/* Both themes */
+@media screen {
+  ::placeholder {
+    color: var(--color-placeholder);
+    opacity: 1;
+  }
+
+  /* Focus ring. :root twice outweighs the outline: none of the fields. */
+  :root:root :is(
+    button,
+    a,
+    select,
+    textarea,
+    input:not([type='radio']),
+    [tabindex]
+  ):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+
+  /* Its container cuts off anything outside the button */
+  :root:root .calendar-view-switcher .calendar-view-switcher-button:focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 * {
@@ -73,13 +522,13 @@ button {
 
 /* Koko Clerk-modalin ympärille Kreniter-sininen glow */
 .cl-cardBox {
-  border: 1px solid rgba(var(--color-accent-rgb), 0.38) !important;
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.38 * var(--accent-strength))) !important;
   border-radius: 10px !important;
 
   box-shadow:
-    0 0 0 1px rgba(var(--color-accent-rgb), 0.14),
-    0 0 24px rgba(var(--color-accent-rgb), 0.16),
-    0 10px 30px rgba(0, 0, 0, 0.18) !important;
+    0 0 0 1px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength))),
+    0 0 24px rgba(var(--color-accent-rgb), calc(0.16 * var(--accent-strength))),
+    0 10px 30px rgba(var(--color-shadow-rgb), 0.18) !important;
 }
 
 /* =========================================================
@@ -91,10 +540,10 @@ button {
 }
 
 .cl-otpCodeFieldInput {
-  background-color: #080b10 !important;
-  border: 1px solid #202730 !important;
+  background-color: var(--color-input-deep) !important;
+  border: 1px solid var(--color-border-control) !important;
   border-radius: 6px !important;
-  color: #e7edf5 !important;
+  color: var(--color-heading) !important;
   box-shadow: none !important;
 }
 
@@ -102,8 +551,8 @@ button {
 .cl-otpCodeFieldInput:focus {
   border-color: var(--color-accent) !important;
   box-shadow:
-    0 0 0 1px rgba(var(--color-accent-rgb), 0.22),
-    0 0 10px rgba(var(--color-accent-rgb), 0.16) !important;
+    0 0 0 1px rgba(var(--color-accent-rgb), calc(0.22 * var(--accent-strength))),
+    0 0 10px rgba(var(--color-accent-rgb), calc(0.16 * var(--accent-strength))) !important;
   outline: none !important;
 }
 
@@ -112,31 +561,31 @@ button {
    ========================================================= */
 
 .cl-userButtonPopoverCard {
-  background-color: #0d131d !important;
-  border: 1px solid rgba(var(--color-accent-rgb), 0.28) !important;
+  background-color: var(--color-dialog) !important;
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.28 * var(--accent-strength))) !important;
   border-radius: 12px !important;
   box-shadow:
-    0 0 0 1px rgba(var(--color-accent-rgb), 0.10),
-    0 0 24px rgba(var(--color-accent-rgb), 0.14),
-    0 12px 32px rgba(0, 0, 0, 0.30) !important;
+    0 0 0 1px rgba(var(--color-accent-rgb), calc(0.10 * var(--accent-strength))),
+    0 0 24px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength))),
+    0 12px 32px rgba(var(--color-shadow-rgb), 0.30) !important;
 }
 
 .cl-userButtonPopoverActionButton {
-  color: #b7c2ce !important;
+  color: var(--color-text-dim) !important;
 }
 
 .cl-userButtonPopoverActionButton:hover {
-  background-color: #151f2c !important;
-  color: #e7edf5 !important;
+  background-color: var(--color-menu-hover) !important;
+  color: var(--color-heading) !important;
 }
 
 .cl-userButtonPopoverActionButtonIcon {
-  color: #b7c2ce !important;
+  color: var(--color-text-dim) !important;
 }
 
 .cl-userButtonPopoverFooter {
-  background-color: #0d131d !important;
-  border-top: 1px solid #202730 !important;
+  background-color: var(--color-dialog) !important;
+  border-top: 1px solid var(--color-border-nav) !important;
 }
 
 
@@ -145,15 +594,15 @@ button {
    ========================================================= */
 
 .cl-profileSection {
-  border-color: #202730 !important;
+  border-color: var(--color-border-nav) !important;
 }
 
 .cl-profileSectionTitle {
-  color: #e7edf5 !important;
+  color: var(--color-heading) !important;
 }
 
 .cl-profileSectionContent {
-  color: #b7c2ce !important;
+  color: var(--color-text-dim) !important;
 }
 
 
@@ -163,14 +612,14 @@ button {
 }
 
 .cl-avatarBox {
-  border: 1px solid rgba(var(--color-accent-rgb), 0.30) !important;
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.30 * var(--accent-strength))) !important;
 }
 
 
 /* Primary badge */
 .cl-badge {
-  background-color: rgba(var(--color-accent-rgb), 0.10) !important;
-  border: 1px solid rgba(var(--color-accent-rgb), 0.30) !important;
+  background-color: rgba(var(--color-accent-rgb), calc(0.10 * var(--accent-strength))) !important;
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.30 * var(--accent-strength))) !important;
   color: var(--color-accent) !important;
 }
 
@@ -180,28 +629,28 @@ button {
    ========================================================= */
 
 .cl-menuButton {
-  color: #b7c2ce !important;
+  color: var(--color-text-dim) !important;
 }
 
 .cl-menuButton:hover {
-  background-color: #151f2c !important;
-  color: #e7edf5 !important;
+  background-color: var(--color-menu-hover) !important;
+  color: var(--color-heading) !important;
 }
 
 .cl-menuList__connectedAccounts {
-  background-color: #0d131d !important;
-  border: 1px solid #202730 !important;
+  background-color: var(--color-dialog) !important;
+  border: 1px solid var(--color-border-nav) !important;
 }
 
 .cl-menuItem__connectedAccounts {
-  background-color: #111a26 !important;
-  border: 1px solid #202730 !important;
-  color: #e7edf5 !important;
+  background-color: var(--color-menu-item) !important;
+  border: 1px solid var(--color-border-nav) !important;
+  color: var(--color-heading) !important;
 }
 
 .cl-menuItem__connectedAccounts:hover {
-  background-color: #151f2c !important;
-  border-color: rgba(var(--color-accent-rgb), 0.45) !important;
+  background-color: var(--color-menu-hover) !important;
+  border-color: rgba(var(--color-accent-rgb), calc(0.45 * var(--accent-strength))) !important;
 }
 
 
@@ -210,16 +659,16 @@ button {
    ========================================================= */
 
 .cl-modalBackdrop {
-  background-color: rgba(5, 7, 11, 0.82) !important;
+  background-color: rgba(var(--color-backdrop-rgb), 0.82) !important;
   backdrop-filter: blur(6px) !important;
 }
 
 .cl-userProfile {
-  border: 1px solid rgba(var(--color-accent-rgb), 0.35) !important;
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.35 * var(--accent-strength))) !important;
   box-shadow:
-    0 0 0 1px rgba(var(--color-accent-rgb), 0.12),
-    0 0 28px rgba(var(--color-accent-rgb), 0.16),
-    0 16px 40px rgba(0, 0, 0, 0.30) !important;
+    0 0 0 1px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength))),
+    0 0 28px rgba(var(--color-accent-rgb), calc(0.16 * var(--accent-strength))),
+    0 16px 40px rgba(var(--color-shadow-rgb), 0.30) !important;
 }
 
 
@@ -228,23 +677,23 @@ button {
    ========================================================= */
 
 .cl-button {
-  color: #b7c2ce !important;
+  color: var(--color-text-dim) !important;
 }
 
 .cl-button:hover {
-  color: #e7edf5 !important;
-  background-color: #151f2c !important;
+  color: var(--color-heading) !important;
+  background-color: var(--color-menu-hover) !important;
 }
 
 
 /* Primary buttons */
 .cl-formButtonPrimary {
-  background-color: var(--color-accent) !important;
-  color: #ffffff !important;
+  background-color: var(--color-accent-fill) !important;
+  color: var(--color-on-accent) !important;
 }
 
 .cl-formButtonPrimary:hover {
-  background-color: var(--color-accent) !important;
+  background-color: var(--color-accent-fill-hover) !important;
 }
 
 
@@ -253,16 +702,16 @@ button {
    ========================================================= */
 
 .cl-formFieldInput {
-  background-color: #080b10 !important;
-  border-color: #202730 !important;
-  color: #e7edf5 !important;
+  background-color: var(--color-input-deep) !important;
+  border-color: var(--color-border-control) !important;
+  color: var(--color-heading) !important;
 }
 
 .cl-formFieldInput:focus {
   border-color: var(--color-accent) !important;
   box-shadow:
-    0 0 0 1px rgba(var(--color-accent-rgb), 0.20),
-    0 0 10px rgba(var(--color-accent-rgb), 0.12) !important;
+    0 0 0 1px rgba(var(--color-accent-rgb), calc(0.20 * var(--accent-strength))),
+    0 0 10px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength))) !important;
 }
 
 
@@ -277,7 +726,7 @@ button {
 
 .cl-footerActionLink:hover,
 .cl-profileSectionPrimaryButton:hover {
-  color: #4da3ff !important;
+  color: var(--color-link-hover) !important;
 }
 
 /* =========================================================
@@ -292,21 +741,21 @@ button {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(5, 7, 11, 0.78);
+  background: rgba(var(--color-backdrop-rgb), 0.78);
   backdrop-filter: blur(5px);
 }
 .delete-dialog {
   width: min(440px, 100%);
   padding: 26px;
-  border: 1px solid rgba(255, 80, 80, 0.28);
+  border: 1px solid rgba(var(--color-danger-rgb), 0.28);
   border-radius: 10px;
-  background: #0d131d;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  background: var(--color-dialog);
+  box-shadow: 0 24px 70px rgba(var(--color-shadow-rgb), 0.5);
 }
 .delete-dialog-kicker {
   display: block;
   margin-bottom: 8px;
-  color: #ff7777;
+  color: var(--color-danger-kicker);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -334,7 +783,7 @@ button {
 }
 .delete-dialog-actions button {
   padding: 10px 15px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: var(--color-surface-light);
   color: var(--color-text-soft);
@@ -342,18 +791,18 @@ button {
   cursor: pointer;
 }
 .delete-dialog-actions button:hover {
-  border-color: rgba(var(--color-accent-rgb), 0.4);
+  border-color: var(--color-accent-line);
   color: var(--color-text);
 }
 .delete-dialog-actions .delete-dialog-confirm {
-  border-color: rgba(255, 80, 80, 0.45);
-  background: rgba(255, 80, 80, 0.10);
-  color: #ff8d8d;
+  border-color: rgba(var(--color-danger-rgb), 0.45);
+  background: rgba(var(--color-danger-rgb), 0.10);
+  color: var(--color-danger-text);
 }
 .delete-dialog-actions .delete-dialog-confirm:hover {
-  border-color: rgba(255, 80, 80, 0.7);
-  background: rgba(255, 80, 80, 0.16);
-  color: #ffaaaa;
+  border-color: rgba(var(--color-danger-rgb), 0.7);
+  background: rgba(var(--color-danger-rgb), 0.16);
+  color: var(--color-danger-text-hover);
 }
 .delete-dialog-actions button:disabled {
   opacity: 0.55;
@@ -389,7 +838,7 @@ button {
 .task-form-grid textarea::-webkit-scrollbar-track,
 .time-page::-webkit-scrollbar-track,
 .timeline-page::-webkit-scrollbar-track {
-  background: #080b10;
+  background: var(--color-scrollbar-track);
 }
 
 .assistant-conversations::-webkit-scrollbar-thumb,
@@ -403,9 +852,9 @@ button {
 .task-form-grid textarea::-webkit-scrollbar-thumb,
 .time-page::-webkit-scrollbar-thumb,
 .timeline-page::-webkit-scrollbar-thumb {
-  border: 2px solid #080b10;
+  border: 2px solid var(--color-scrollbar-track);
   border-radius: 6px;
-  background: #263545;
+  background: var(--color-scrollbar-thumb);
 }
 
 .assistant-conversations::-webkit-scrollbar-thumb:hover,
@@ -433,10 +882,10 @@ button {
 .calendar-add-button,
 .action-card-confirm {
   padding: 11px 16px;
-  border: 1px solid rgba(var(--color-accent-rgb), 0.45);
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.45 * var(--accent-strength)));
   border-radius: 7px;
-  background: rgba(var(--color-accent-rgb), 0.10);
-  color: var(--color-accent);
+  background: rgba(var(--color-accent-rgb), calc(0.10 * var(--accent-strength)));
+  color: var(--color-accent-text);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -454,9 +903,9 @@ button {
 .files-action-button:hover:not(:disabled),
 .reports-print-button:hover:not(:disabled),
 .action-card-confirm:hover:not(:disabled) {
-  border-color: rgba(var(--color-accent-rgb), 0.75);
-  background: rgba(var(--color-accent-rgb), 0.16);
-  box-shadow: 0 0 20px rgba(var(--color-accent-rgb), 0.12);
+  border-color: rgba(var(--color-accent-rgb), calc(0.75 * var(--accent-strength)));
+  background: rgba(var(--color-accent-rgb), calc(0.16 * var(--accent-strength)));
+  box-shadow: 0 0 20px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength)));
 }
 
 /* =========================================================
@@ -469,7 +918,7 @@ button {
 .files-delete-dialog-actions button,
 .action-card-cancel {
   padding: 10px 15px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: var(--color-surface-light);
   color: var(--color-text-soft);
@@ -482,7 +931,7 @@ button {
 .calendar-form-actions button:hover,
 .files-delete-dialog-actions button:hover,
 .action-card-cancel:hover:not(:disabled) {
-  border-color: rgba(var(--color-accent-rgb), 0.4);
+  border-color: var(--color-accent-line);
   color: var(--color-text);
 }
 
@@ -506,7 +955,7 @@ button {
   height: 40px;
   box-sizing: border-box;
   padding: 0 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 8px;
   outline: none;
   background: var(--color-surface);
@@ -514,18 +963,18 @@ button {
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
-  color-scheme: dark;
+  color-scheme: var(--color-scheme);
 }
 .reports-project-select select:hover,
 .time-project-select select:hover,
 .timeline-project-select select:hover {
-  border-color: #34485d;
+  border-color: var(--color-border-hover);
 }
 .reports-project-select select:focus,
 .time-project-select select:focus,
 .timeline-project-select select:focus {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px rgba(var(--color-accent-rgb), 0.12);
+  box-shadow: 0 0 0 2px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength)));
 }
 .reports-project-select select:disabled,
 .time-project-select select:disabled,
@@ -563,7 +1012,7 @@ button {
 .notes-kicker {
   display: block;
   margin-bottom: 4px;
-  color: #5f9ed8;
+  color: var(--color-kicker);
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -600,7 +1049,7 @@ button {
 .files-description,
 .dashboard-intro p {
   margin: 4px 0 0;
-  color: #858f9c;
+  color: var(--color-description);
   font-size: 0.82rem;
 }
 
@@ -608,7 +1057,7 @@ button {
 .time-intro p {
   max-width: 620px;
   margin: 4px 0 0;
-  color: #858f9c;
+  color: var(--color-description);
   font-size: 0.82rem;
   line-height: 1.6;
 }
@@ -628,7 +1077,7 @@ button {
   overflow-x: hidden;
   padding: 36px 38px 46px;
   scrollbar-width: thin;
-  scrollbar-color: #263545 #080b10;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 }
 
 /* =========================================================
@@ -640,10 +1089,10 @@ button {
 .tasks-error {
   margin-bottom: 20px;
   padding: 12px 14px;
-  border: 1px solid rgba(255, 80, 80, 0.3);
+  border: 1px solid rgba(var(--color-danger-rgb), 0.3);
   border-radius: 7px;
-  background: rgba(255, 80, 80, 0.08);
-  color: #ff9b9b;
+  background: rgba(var(--color-danger-rgb), 0.08);
+  color: var(--color-danger-message);
   font-size: 13px;
 }
 
@@ -698,7 +1147,7 @@ button {
   width: 100%;
   box-sizing: border-box;
   padding: 11px 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-control);
   border-radius: 7px;
   outline: none;
   background: var(--color-background);
@@ -711,20 +1160,20 @@ button {
 
 .project-form-grid select,
 .task-form-grid select {
-  color-scheme: dark;
+  color-scheme: var(--color-scheme);
   cursor: pointer;
 }
 
 .project-form-grid select option,
 .task-form-grid select option {
-  background: #0d131d;
-  color: #e7edf5;
+  background: var(--color-dialog);
+  color: var(--color-heading);
 }
 
 .project-form-grid select option:checked,
 .task-form-grid select option:checked {
-  background: var(--color-accent);
-  color: #ffffff;
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
 }
 
 .project-form-grid textarea,
@@ -737,8 +1186,8 @@ button {
 .project-form-grid textarea:focus,
 .task-form-grid input:focus,
 .task-form-grid textarea:focus {
-  border-color: rgba(var(--color-accent-rgb), 0.65);
-  box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), 0.08);
+  border-color: rgba(var(--color-accent-rgb), calc(0.65 * var(--accent-strength)));
+  box-shadow: 0 0 0 3px rgba(var(--color-accent-rgb), calc(0.08 * var(--accent-strength)));
 }
 
 .project-form-grid select:focus,
@@ -750,7 +1199,7 @@ button {
   outline-offset: 0;
   box-shadow:
     0 0 0 1px var(--color-accent),
-    0 0 0 4px rgba(var(--color-accent-rgb), 0.08);
+    0 0 0 4px rgba(var(--color-accent-rgb), calc(0.08 * var(--accent-strength)));
 }
 
 .project-form-actions,
@@ -764,16 +1213,16 @@ button {
 .project-form-actions .project-save-button,
 .task-form-actions .task-save-button,
 .calendar-form-actions .calendar-save-button {
-  border-color: rgba(var(--color-accent-rgb), 0.55);
-  background: var(--color-accent);
-  color: #ffffff;
+  border-color: rgba(var(--color-accent-rgb), calc(0.55 * var(--accent-strength)));
+  background: var(--color-accent-fill);
+  color: var(--color-on-accent);
 }
 
 .project-form-actions .project-save-button:hover,
 .task-form-actions .task-save-button:hover,
 .calendar-form-actions .calendar-save-button:hover {
   border-color: var(--color-accent);
-  background: #0f7be8;
+  background: var(--color-accent-fill-hover);
 }
 
 .projects-list-header,

@@ -19,6 +19,7 @@ Kreniter Mind runs as a web application and is designed to become a Windows desk
 - **Calendar** with day, week and month views, events and task dates
 - **Timeline** of dated tasks per project
 - **Reports** per project with tasks, tracked time, dates and notes, printable and exportable as PDF
+- **Settings** saved per user, with a dark and a light theme
 - **AI Assistant (Kreniter)**
   - chat with saved conversations and project context
   - creates, updates and deletes tasks, notes, projects and calendar events, always only after the user confirms the action
@@ -137,7 +138,6 @@ The application is tested with an automated Robot Framework test suite covering 
 
 ## Roadmap
 
-- Settings (theme, language, notifications)
-- Light theme
+- More settings (notifications, AI, data)
 - Coding AI for working with project repositories
 - Electron desktop application

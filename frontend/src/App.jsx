@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useAuth, useUser } from '@clerk/react'
 
 import LandingPage from './pages/LandingPage/LandingPage'
@@ -9,6 +9,8 @@ import {
   TimeTrackerProvider,
 } from './components/TimeTracker/TimeTracker'
 import BoardColumnsProvider from './components/BoardColumns/BoardColumnsProvider'
+import SettingsProvider from './components/Settings/SettingsProvider'
+import { applyTheme, resetTheme } from './utils/theme'
 
 function App() {
   const { isLoaded, isSignedIn } = useUser()
@@ -16,6 +18,14 @@ function App() {
 
   const [authInitialized, setAuthInitialized] =
     useState(false)
+
+  // The landing page is always dark. A layout effect, so that signing out
+  // does not show it in the light theme first.
+  useLayoutEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      resetTheme()
+    }
+  }, [isLoaded, isSignedIn])
 
   useEffect(() => {
     if (!isLoaded) {
@@ -36,9 +46,11 @@ function App() {
       try {
         setAuthTokenGetter(getToken)
 
-        await getCurrentUser(getToken)
+        const { user } = await getCurrentUser(getToken)
 
         if (!cancelled) {
+          // Before the app is shown, so it never appears in the wrong theme
+          applyTheme(user?.settings?.appearance?.theme)
           setAuthInitialized(true)
         }
       } catch (error) {
@@ -71,11 +83,13 @@ function App() {
   }
 
   return (
-    <TimeTrackerProvider>
-      <BoardColumnsProvider>
-        <Dashboard />
-      </BoardColumnsProvider>
-    </TimeTrackerProvider>
+    <SettingsProvider>
+      <TimeTrackerProvider>
+        <BoardColumnsProvider>
+          <Dashboard />
+        </BoardColumnsProvider>
+      </TimeTrackerProvider>
+    </SettingsProvider>
   )
 }
 
