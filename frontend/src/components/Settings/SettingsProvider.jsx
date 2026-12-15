@@ -13,6 +13,56 @@ function readAssistantVoice(settings) {
   return settings?.ai?.assistant?.voice || DEFAULT_ASSISTANT_VOICE
 }
 
+// Notifications, as in the backend: off until the user turns them on, and
+// each kind with its own switch and one choice
+const NOTIFICATION_DEFAULTS = {
+  enabled: false,
+  taskDue: { enabled: true, timing: 'sameDay' },
+  eventStart: { enabled: true, leadMinutes: 15 },
+  longTimer: { enabled: true, afterHours: 2 },
+}
+
+const NOTIFICATION_TYPES = ['taskDue', 'eventStart', 'longTimer']
+
+function readNotificationSettings(settings) {
+  const saved = settings?.notifications
+
+  return {
+    enabled: saved?.enabled === true,
+    ...Object.fromEntries(
+      NOTIFICATION_TYPES.map((type) => [
+        type,
+        { ...NOTIFICATION_DEFAULTS[type], ...saved?.[type] },
+      ])
+    ),
+  }
+}
+
+// A change to one notification setting: path is 'enabled' or
+// '<type>.<field>', e.g. 'eventStart.leadMinutes'
+function notificationPatch(path, value) {
+  const [type, field] = path.split('.')
+
+  return field ? { [type]: { [field]: value } } : { [type]: value }
+}
+
+function readNotificationValue(notificationSettings, path) {
+  const [type, field] = path.split('.')
+
+  return field ? notificationSettings[type][field] : notificationSettings[type]
+}
+
+function withNotificationValue(notificationSettings, path, value) {
+  const [type, field] = path.split('.')
+
+  return field
+    ? {
+        ...notificationSettings,
+        [type]: { ...notificationSettings[type], [field]: value },
+      }
+    : { ...notificationSettings, [type]: value }
+}
+
 function readAssistantCapabilities(settings) {
   const saved = settings?.ai?.assistant?.capabilities
 
@@ -53,6 +103,14 @@ function SettingsProvider({
   const savedVoiceRef = useRef(assistantVoice)
   const requestedVoiceRef = useRef(null)
 
+  const [notificationSettings, setNotificationSettings] = useState(() =>
+    readNotificationSettings(initialSettings)
+  )
+  const [notificationsError, setNotificationsError] = useState('')
+  const savedNotificationsRef = useRef(notificationSettings)
+  // The latest change asked for each setting, by path
+  const requestedNotificationsRef = useRef({})
+
   // One queue for every save, so saves run one at a time and the last
   // choice is also the last one saved
   const saveQueueRef = useRef(Promise.resolve())
@@ -70,6 +128,7 @@ function SettingsProvider({
       requestedThemeRef.current = null
       requestedCapabilitiesRef.current = {}
       requestedVoiceRef.current = null
+      requestedNotificationsRef.current = {}
     }
   }, [])
 
@@ -77,6 +136,7 @@ function SettingsProvider({
     savedCapabilitiesRef.current =
       readAssistantCapabilities(savedSettings)
     savedVoiceRef.current = readAssistantVoice(savedSettings)
+    savedNotificationsRef.current = readNotificationSettings(savedSettings)
     onSettingsSavedRef.current?.(savedSettings)
   }, [])
 
@@ -191,6 +251,51 @@ function SettingsProvider({
     [reportSaved]
   )
 
+  // Changes one notification setting (path 'enabled' or '<type>.<field>').
+  // Shown at once and saved in the background; if saving fails, the
+  // setting returns to its saved value.
+  const changeNotificationSetting = useCallback(
+    (path, nextValue) => {
+      const request = { value: nextValue }
+
+      requestedNotificationsRef.current[path] = request
+      setNotificationSettings((current) =>
+        withNotificationValue(current, path, nextValue)
+      )
+      setNotificationsError('')
+
+      saveQueueRef.current = saveQueueRef.current.then(async () => {
+        // A newer choice for the same setting is already waiting
+        if (requestedNotificationsRef.current[path] !== request) {
+          return
+        }
+
+        try {
+          const savedSettings = await saveSettings({
+            notifications: notificationPatch(path, nextValue),
+          })
+          reportSaved(savedSettings)
+        } catch (error) {
+          console.error('Failed to save the notification setting:', error)
+
+          if (requestedNotificationsRef.current[path] === request) {
+            setNotificationSettings((current) =>
+              withNotificationValue(
+                current,
+                path,
+                readNotificationValue(savedNotificationsRef.current, path)
+              )
+            )
+            setNotificationsError(
+              'The notification setting could not be saved. Please try again.'
+            )
+          }
+        }
+      })
+    },
+    [reportSaved]
+  )
+
   const value = useMemo(
     () => ({
       theme,
@@ -202,6 +307,9 @@ function SettingsProvider({
       assistantVoice,
       voiceError,
       changeAssistantVoice,
+      notificationSettings,
+      notificationsError,
+      changeNotificationSetting,
     }),
     [
       theme,
@@ -213,6 +321,9 @@ function SettingsProvider({
       assistantVoice,
       voiceError,
       changeAssistantVoice,
+      notificationSettings,
+      notificationsError,
+      changeNotificationSetting,
     ]
   )
 

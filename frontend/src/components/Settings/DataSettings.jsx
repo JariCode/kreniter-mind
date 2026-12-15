@@ -132,8 +132,8 @@ function DataSettings() {
         <h3>Download your data</h3>
         <p>
           A zip file with everything you have saved: projects, tasks,
-          notes, time entries, calendar events, AI conversations, your
-          settings, and the contents of your files.
+          notes, time entries, calendar events, AI conversations,
+          notifications, your settings, and the contents of your files.
         </p>
 
         <button

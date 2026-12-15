@@ -16,6 +16,7 @@ import {
 } from './components/TimeTracker/TimeTracker'
 import BoardColumnsProvider from './components/BoardColumns/BoardColumnsProvider'
 import SettingsProvider from './components/Settings/SettingsProvider'
+import NotificationsProvider from './components/Notifications/NotificationsProvider'
 import { resetTheme, showTheme } from './utils/theme'
 import { AppSessionContext } from './appSession'
 
@@ -167,11 +168,13 @@ function App() {
         initialSettings={userSettings}
         onSettingsSaved={setUserSettings}
       >
-        <TimeTrackerProvider>
-          <BoardColumnsProvider>
-            <Dashboard />
-          </BoardColumnsProvider>
-        </TimeTrackerProvider>
+        <NotificationsProvider>
+          <TimeTrackerProvider>
+            <BoardColumnsProvider>
+              <Dashboard />
+            </BoardColumnsProvider>
+          </TimeTrackerProvider>
+        </NotificationsProvider>
       </SettingsProvider>
     </AppSessionContext.Provider>
   )

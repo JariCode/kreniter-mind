@@ -1,5 +1,6 @@
 import { UserButton, useUser } from '@clerk/react'
 import { useClerkAppearance } from '../../clerkAppearance'
+import NotificationBell from '../Notifications/NotificationBell'
 import './Header.css'
 
 function Header() {
@@ -16,6 +17,8 @@ function Header() {
       </div>
 
       <div className="header-actions">
+        <NotificationBell />
+
         <div className="header-user">
           <UserButton
             appearance={clerkAppearance}

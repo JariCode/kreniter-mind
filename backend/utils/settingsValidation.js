@@ -21,6 +21,29 @@ const SPEECH_VOICES = [
 ]
 const DEFAULT_SPEECH_VOICE = 'cedar'
 
+// Notifications. Off until the user turns them on; each kind has its own
+// switch and one choice, and only the values listed here are accepted.
+const NOTIFICATION_SETTINGS = {
+  taskDue: {
+    option: 'timing',
+    values: ['sameDay', 'dayBefore'],
+    defaultValue: 'sameDay',
+  },
+  // How long before the start: 5, 10, 15 or 30 minutes, 1 or 2 hours,
+  // 1 or 2 days, or 1 week
+  eventStart: {
+    option: 'leadMinutes',
+    values: [5, 10, 15, 30, 60, 120, 1440, 2880, 10080],
+    defaultValue: 15,
+  },
+  longTimer: {
+    option: 'afterHours',
+    values: [1, 2, 3, 4, 6, 8],
+    defaultValue: 2,
+  },
+}
+const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_SETTINGS)
+
 function isPlainObject(value) {
   return (
     typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -59,11 +82,71 @@ function validateSettings(body) {
     }
   }
 
+  if (body.notifications !== undefined) {
+    const notificationsError = readNotificationSettings(
+      body.notifications,
+      fields
+    )
+
+    if (notificationsError) {
+      return { error: notificationsError }
+    }
+  }
+
   if (Object.keys(fields).length === 0) {
     return { error: 'No settings to save' }
   }
 
   return { fields }
+}
+
+// settings.notifications: the main switch, and for each kind its own
+// switch and its one choice (timing, lead time or hours)
+function readNotificationSettings(notifications, fields) {
+  if (!isPlainObject(notifications)) {
+    return 'Invalid notification settings'
+  }
+
+  if (notifications.enabled !== undefined) {
+    if (typeof notifications.enabled !== 'boolean') {
+      return 'Invalid notification setting value'
+    }
+
+    fields['settings.notifications.enabled'] = notifications.enabled
+  }
+
+  for (const type of NOTIFICATION_TYPES) {
+    const typeSettings = notifications[type]
+
+    if (typeSettings === undefined) {
+      continue
+    }
+
+    if (!isPlainObject(typeSettings)) {
+      return 'Invalid notification settings'
+    }
+
+    if (typeSettings.enabled !== undefined) {
+      if (typeof typeSettings.enabled !== 'boolean') {
+        return 'Invalid notification setting value'
+      }
+
+      fields[`settings.notifications.${type}.enabled`] = typeSettings.enabled
+    }
+
+    const { option, values } = NOTIFICATION_SETTINGS[type]
+    const value = typeSettings[option]
+
+    if (value !== undefined) {
+      if (!values.includes(value)) {
+        return 'Invalid notification setting value'
+      }
+
+      fields[`settings.notifications.${type}.${option}`] = value
+    }
+  }
+
+  return null
 }
 
 // settings.ai.assistant now; settings.ai.coding can go next to it later
@@ -121,5 +204,7 @@ module.exports = {
   ASSISTANT_CAPABILITIES,
   SPEECH_VOICES,
   DEFAULT_SPEECH_VOICE,
+  NOTIFICATION_SETTINGS,
+  NOTIFICATION_TYPES,
   validateSettings,
 }

@@ -256,6 +256,74 @@
   outline-offset: 2px;
 }
 
+/* Notifications */
+
+.settings-notifications .settings-ai-description {
+  margin-top: 0;
+}
+
+.settings-notifications-permission {
+  max-width: 520px;
+  margin: 12px 0 0;
+  color: var(--color-text-soft);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.settings-notifications-permission-warning {
+  color: var(--color-danger-message);
+}
+
+.settings-notifications-permission-request {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.settings-notifications-permission-request .settings-data-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.settings-notifications-types {
+  margin-top: 18px;
+}
+
+.settings-notifications-types:disabled {
+  opacity: 0.55;
+}
+
+.settings-notifications-types:disabled .settings-ai-option,
+.settings-notifications-types:disabled input,
+.settings-notifications-types:disabled select {
+  cursor: not-allowed;
+}
+
+.settings-notifications-type {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-notifications-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 14px;
+  color: var(--color-text-soft);
+  font-size: 12px;
+}
+
+.settings-notifications-choice .settings-ai-voice-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.settings-notifications-choice .settings-ai-voice-select:disabled {
+  cursor: not-allowed;
+}
+
 /* Data */
 
 .settings-data {

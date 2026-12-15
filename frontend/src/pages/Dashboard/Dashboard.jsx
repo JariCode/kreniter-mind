@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useNotifications } from '../../components/Notifications/useNotifications'
 import Sidebar from '../../components/Sidebar/Sidebar'
 import Header from '../../components/Header/Header'
 import MainContent from '../../components/MainContent/MainContent'
@@ -19,7 +20,7 @@ function Dashboard() {
     )
   }, [activeView])
 
-  function handleViewChange(view) {
+  const handleViewChange = useCallback((view) => {
     window.history.replaceState(
       {
         ...window.history.state,
@@ -29,7 +30,16 @@ function Dashboard() {
     )
 
     setActiveView(view)
-  }
+  }, [])
+
+  // A click on a notification opens its view
+  const { setNavigateHandler } = useNotifications()
+
+  useEffect(() => {
+    setNavigateHandler(handleViewChange)
+
+    return () => setNavigateHandler(null)
+  }, [setNavigateHandler, handleViewChange])
 
   return (
     <div className="dashboard">

@@ -21,6 +21,7 @@ const Timeline = require('../models/Timeline')
 const ReportsView = require('../models/ReportsView')
 const FilesView = require('../models/FilesView')
 const CalendarView = require('../models/CalendarView')
+const NotificationRecord = require('../models/NotificationRecord')
 
 // The single list of every model that holds a user's data. Deleting the
 // account (Clerk webhook), deleting the app data (Settings), the data
@@ -72,6 +73,9 @@ const USER_DATA_MODELS = [
     owner: { via: 'conversationId', parent: 'aiConversations' },
   },
   { key: 'aiPendingActions', label: 'AI actions', kind: 'content', model: AIPendingAction, owner: { field: 'userId' } },
+  // Made by the app, but they repeat the titles of the user's tasks and
+  // events, so they are listed with the content in the delete confirmation
+  { key: 'notifications', label: 'Notifications', kind: 'content', model: NotificationRecord, owner: { field: 'userId' } },
   { key: 'activeTimers', label: 'Running timer', kind: 'preference', model: ActiveTimer, owner: { field: 'userId' } },
   { key: 'dashboardLayouts', label: 'Dashboard layout', kind: 'preference', model: DashboardLayout, owner: { field: 'userId' } },
   { key: 'tasksViews', label: 'Tasks view', kind: 'preference', model: TasksView, owner: { field: 'userId' }, selectedProject: 'selectedProjectId' },

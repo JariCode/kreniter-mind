@@ -32,6 +32,7 @@ const fileRoutes = require('./routes/fileRoutes')
 const reportsViewRoutes = require('./routes/reportsViewRoutes')
 const calendarEventRoutes = require('./routes/calendarEventRoutes')
 const calendarRoutes = require('./routes/calendarRoutes')
+const notificationRoutes = require('./routes/notificationRoutes')
 const webhookRoutes = require('./routes/webhookRoutes')
 
 const app = express()
@@ -165,6 +166,7 @@ app.use('/api/calendar-view', authMiddleware, calendarViewRoutes)
 app.use('/api/data', authMiddleware, dataRoutes)
 app.use('/api/calendar-events', authMiddleware, calendarEventRoutes)
 app.use('/api/calendar', authMiddleware, calendarRoutes)
+app.use('/api/notifications', authMiddleware, notificationRoutes)
 
 // 404 handler
 app.use((req, res) => {

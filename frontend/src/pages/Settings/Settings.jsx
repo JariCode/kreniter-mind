@@ -1,6 +1,7 @@
 import { version } from '../../../package.json'
 import SettingsSection from '../../components/Settings/SettingsSection'
 import ThemeSelector from '../../components/Settings/ThemeSelector'
+import NotificationSettings from '../../components/Settings/NotificationSettings'
 import AiAssistantSettings from '../../components/Settings/AiAssistantSettings'
 import DataSettings from '../../components/Settings/DataSettings'
 import './Settings.css'
@@ -29,8 +30,10 @@ function Settings() {
         <SettingsSection
           id="notifications"
           title="Notifications"
-          description="Reminders and alerts."
-        />
+          description="Reminders and alerts. The choices are saved to your account."
+        >
+          <NotificationSettings />
+        </SettingsSection>
 
         <SettingsSection
           id="ai"
