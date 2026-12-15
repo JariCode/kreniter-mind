@@ -21,14 +21,20 @@ import { AppSessionContext } from './appSession'
 
 function App() {
   const { isLoaded, isSignedIn } = useUser()
-  const { getToken } = useAuth()
+  const { getToken, sessionId } = useAuth()
 
-  const [authInitialized, setAuthInitialized] =
-    useState(false)
-  const [authError, setAuthError] = useState('')
+  // Both belong to one Clerk session. Every sign-in has a new session, so
+  // after signing out and in again the app is loaded again from the start,
+  // without resetting anything on sign-out.
+  const [initializedSessionId, setInitializedSessionId] =
+    useState(null)
+  const [authFailure, setAuthFailure] = useState(null)
   const [authAttempt, setAuthAttempt] = useState(0)
   // A new value mounts the whole signed-in app again (restartApp)
   const [sessionKey, setSessionKey] = useState(0)
+  // The user's saved settings, kept up to date by SettingsProvider so that
+  // a restart starts from the latest ones
+  const [userSettings, setUserSettings] = useState(null)
 
   // After the app data is deleted: open the Dashboard and let every
   // provider and view load its now empty data again, without a reload
@@ -42,8 +48,15 @@ function App() {
 
   const appSession = useMemo(() => ({ restartApp }), [restartApp])
 
+  const authInitialized =
+    Boolean(sessionId) && initializedSessionId === sessionId
+  const authError =
+    authFailure && authFailure.sessionId === sessionId
+      ? authFailure.message
+      : ''
+
   function retryAuth() {
-    setAuthError('')
+    setAuthFailure(null)
     setAuthAttempt((current) => current + 1)
   }
 
@@ -60,15 +73,14 @@ function App() {
       return
     }
 
-    if (!isSignedIn) {
-      setAuthInitialized(false)
-
+    if (!isSignedIn || !sessionId) {
       window.history.replaceState({}, '')
 
       return
     }
 
     let cancelled = false
+    const currentSessionId = sessionId
 
     async function initializeAuth() {
       try {
@@ -79,7 +91,8 @@ function App() {
         if (!cancelled) {
           // Before the app is shown, so it never appears in the wrong theme
           showTheme(user?.settings?.appearance?.theme)
-          setAuthInitialized(true)
+          setUserSettings(user?.settings || null)
+          setInitializedSessionId(currentSessionId)
         }
       } catch (error) {
         if (!cancelled) {
@@ -89,9 +102,11 @@ function App() {
           )
 
           // Shown instead of an empty page, with a way to try again
-          setAuthError(
-            error.message || 'Kreniter Mind could not be loaded.'
-          )
+          setAuthFailure({
+            sessionId: currentSessionId,
+            message:
+              error.message || 'Kreniter Mind could not be loaded.',
+          })
         }
       }
     }
@@ -101,7 +116,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [isLoaded, isSignedIn, getToken, authAttempt])
+  }, [isLoaded, isSignedIn, sessionId, getToken, authAttempt])
 
   if (!isLoaded) {
     return null
@@ -133,7 +148,11 @@ function App() {
 
   return (
     <AppSessionContext.Provider value={appSession}>
-      <SettingsProvider key={sessionKey}>
+      <SettingsProvider
+        key={sessionKey}
+        initialSettings={userSettings}
+        onSettingsSaved={setUserSettings}
+      >
         <TimeTrackerProvider>
           <BoardColumnsProvider>
             <Dashboard />

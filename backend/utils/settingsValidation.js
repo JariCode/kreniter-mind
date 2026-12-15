@@ -1,32 +1,99 @@
 const THEMES = ['dark', 'light']
 const DEFAULT_THEME = 'dark'
 
+// What the AI Assistant may do. Each one is on by default, so a user who
+// has never changed them keeps the assistant as it was.
+const ASSISTANT_CAPABILITIES = ['calendar', 'timer', 'imageGeneration']
+
 function isPlainObject(value) {
   return (
     typeof value === 'object' && value !== null && !Array.isArray(value)
   )
 }
 
-// Reads the settings a request may change. Only the known fields are
-// picked out, so anything else in the body is never saved.
+// Reads the settings a request may change. A request can send only the
+// settings it changes; only the known fields are picked out, so anything
+// else in the body is never saved. Returns the fields as $set paths.
 function validateSettings(body) {
-  if (!isPlainObject(body) || !isPlainObject(body.appearance)) {
+  if (!isPlainObject(body)) {
     return { error: 'Invalid settings' }
   }
 
-  if (!THEMES.includes(body.appearance.theme)) {
-    return { error: 'Invalid theme' }
+  const fields = {}
+
+  if (body.appearance !== undefined) {
+    if (!isPlainObject(body.appearance)) {
+      return { error: 'Invalid settings' }
+    }
+
+    if (body.appearance.theme !== undefined) {
+      if (!THEMES.includes(body.appearance.theme)) {
+        return { error: 'Invalid theme' }
+      }
+
+      fields['settings.appearance.theme'] = body.appearance.theme
+    }
   }
 
-  return {
-    fields: {
-      'settings.appearance.theme': body.appearance.theme,
-    },
+  if (body.ai !== undefined) {
+    const aiError = readAiSettings(body.ai, fields)
+
+    if (aiError) {
+      return { error: aiError }
+    }
   }
+
+  if (Object.keys(fields).length === 0) {
+    return { error: 'No settings to save' }
+  }
+
+  return { fields }
+}
+
+// settings.ai.assistant now; settings.ai.coding can go next to it later
+function readAiSettings(ai, fields) {
+  if (!isPlainObject(ai)) {
+    return 'Invalid AI settings'
+  }
+
+  if (ai.assistant === undefined) {
+    return null
+  }
+
+  if (!isPlainObject(ai.assistant)) {
+    return 'Invalid AI settings'
+  }
+
+  const { capabilities } = ai.assistant
+
+  if (capabilities === undefined) {
+    return null
+  }
+
+  if (!isPlainObject(capabilities)) {
+    return 'Invalid AI settings'
+  }
+
+  for (const capability of ASSISTANT_CAPABILITIES) {
+    const value = capabilities[capability]
+
+    if (value === undefined) {
+      continue
+    }
+
+    if (typeof value !== 'boolean') {
+      return 'Invalid AI setting value'
+    }
+
+    fields[`settings.ai.assistant.capabilities.${capability}`] = value
+  }
+
+  return null
 }
 
 module.exports = {
   THEMES,
   DEFAULT_THEME,
+  ASSISTANT_CAPABILITIES,
   validateSettings,
 }

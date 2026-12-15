@@ -11,6 +11,13 @@ const {
   executeConfirmedAction,
 } = require('../ai/assistantTools')
 const {
+  CAPABILITY_OFF_MESSAGES,
+  getAssistantCapabilities,
+  toolBlockedMessage,
+  filterAllowedTools,
+  buildCapabilitiesNote,
+} = require('../ai/assistantSettings')
+const {
   formatCurrentDateTimeForAssistant,
 } = require('../utils/currentDateTime')
 
@@ -58,9 +65,37 @@ const assistantTools = [
   generateImageTool,
 ]
 
+// Left out of the instructions when the user has turned the calendar off
+const CALENDAR_INSTRUCTIONS = `Before calling create_calendar_event, if the user has not said which day the event is on, whether it is an all-day event or has a specific time, or which project it belongs to, ask for all of that missing information in a single message before calling the tool.
+
+When the user asks about their calendar, schedule, a specific day, or a week, call list_calendar_events for that range and report both parts of what it returns: the calendar events, and the tasks' start, due and completed dates (from taskDates) — separately, not merged into one list, the same way the Calendar page shows them as distinct kinds of entries.
+
+`
+
+// Left out of the instructions when the user has turned image generation off
+const IMAGE_INSTRUCTIONS = `When the user asks you to create, generate, draw, or make an image, decide yourself whether an image should actually be generated. If an image is appropriate and you can fulfill the request, call the generate_image function. Do not merely say that you cannot generate an image when the generate_image function can fulfill the request. If the user is not asking for an image, answer normally without calling the function.`
+
 // Rebuilt on every request so the current-date line is always accurate,
-// including across a conversation that spans midnight.
-function buildSystemInstructions() {
+// including across a conversation that spans midnight. capabilities are
+// the user's AI Assistant settings (getAssistantCapabilities): a turned
+// off feature is left out and named in a note instead.
+function buildSystemInstructions(capabilities) {
+  const sections = [buildBaseInstructions(capabilities)]
+
+  if (capabilities.imageGeneration) {
+    sections.push(IMAGE_INSTRUCTIONS)
+  }
+
+  const capabilitiesNote = buildCapabilitiesNote(capabilities)
+
+  if (capabilitiesNote) {
+    sections.push(capabilitiesNote)
+  }
+
+  return sections.join('\n\n')
+}
+
+function buildBaseInstructions(capabilities) {
   return `
 You are Kreniter, the built-in AI assistant of Kreniter Mind.
 
@@ -87,11 +122,7 @@ Tasks live in board columns. Every project has its own columns, named by the use
 
 Before calling create_note, if the user has not said which project it belongs to or what priority it should have, ask for both in a single message before calling the tool.
 
-Before calling create_calendar_event, if the user has not said which day the event is on, whether it is an all-day event or has a specific time, or which project it belongs to, ask for all of that missing information in a single message before calling the tool.
-
-When the user asks about their calendar, schedule, a specific day, or a week, call list_calendar_events for that range and report both parts of what it returns: the calendar events, and the tasks' start, due and completed dates (from taskDates) — separately, not merged into one list, the same way the Calendar page shows them as distinct kinds of entries.
-
-Never re-ask for a piece of information the user has already provided earlier in the conversation.
+${capabilities.calendar ? CALENDAR_INSTRUCTIONS : ''}Never re-ask for a piece of information the user has already provided earlier in the conversation.
 `
 }
 
@@ -418,9 +449,22 @@ router.post(
   }
 )
 
+// Refuses the request when the user has turned image generation off.
+// Before the image rate limit, so a refused request does not use it up.
+function requireImageGeneration(req, res, next) {
+  if (!getAssistantCapabilities(req.user).imageGeneration) {
+    return res.status(403).json({
+      error: CAPABILITY_OFF_MESSAGES.imageGeneration,
+    })
+  }
+
+  next()
+}
+
 // Generate image
 router.post(
   '/image',
+  requireImageGeneration,
   aiImageLimiter,
   async (req, res, next) => {
     try {
@@ -651,6 +695,12 @@ router.post(
         createdActionIds: [],
       }
 
+      // The user's AI Assistant settings: a turned off feature's tools are
+      // not given to the model, and a call to one is refused below.
+      const capabilities = getAssistantCapabilities(req.user)
+      const instructions = buildSystemInstructions(capabilities)
+      const tools = filterAllowedTools(assistantTools, capabilities)
+
       let currentInput = input
       let openAIData
       let round = 0
@@ -678,11 +728,9 @@ router.post(
               model:
                 process.env.OPENAI_MODEL ||
                 'gpt-5.6-terra',
-              instructions: `${buildSystemInstructions()}
-
-When the user asks you to create, generate, draw, or make an image, decide yourself whether an image should actually be generated. If an image is appropriate and you can fulfill the request, call the generate_image function. Do not merely say that you cannot generate an image when the generate_image function can fulfill the request. If the user is not asking for an image, answer normally without calling the function.`,
+              instructions,
               input: currentInput,
-              tools: assistantTools,
+              tools,
               store: false,
             }),
           }
@@ -722,11 +770,19 @@ When the user asks you to create, generate, draw, or make an image, decide yours
         ]
 
         for (const call of readOnlyCalls) {
-          const result = await executeAssistantTool(
+          // The model is not given these tools, but never run one anyway
+          const blockedMessage = toolBlockedMessage(
             call.name,
-            call.arguments,
-            context
+            capabilities
           )
+
+          const result = blockedMessage
+            ? { error: blockedMessage }
+            : await executeAssistantTool(
+                call.name,
+                call.arguments,
+                context
+              )
 
           currentInput.push({
             type: 'function_call_output',
@@ -759,7 +815,14 @@ When the user asks you to create, generate, draw, or make an image, decide yours
 
       let generatedImage = null
 
-      if (imageFunctionCall) {
+      // The model is not given generate_image when image generation is
+      // turned off, but never generate an image anyway
+      if (imageFunctionCall && !capabilities.imageGeneration) {
+        if (!assistantContent) {
+          assistantContent =
+            CAPABILITY_OFF_MESSAGES.imageGeneration
+        }
+      } else if (imageFunctionCall) {
         let imagePrompt
 
         try {
@@ -1098,20 +1161,31 @@ router.post(
       // Falls back to the original summary when an action doesn't provide one.
       let finalSummary = claimed.summary
 
-      try {
-        // Re-validates ownership and target existence again right before
-        // writing, since the target (or a referenced project/parent) may
-        // have been deleted since the action was created.
-        const outcome = await executeConfirmedAction(claimed)
+      // The user may have turned the feature off after the action was
+      // proposed. Then it fails without changing anything.
+      const blockedMessage = toolBlockedMessage(
+        claimed.type,
+        getAssistantCapabilities(req.user)
+      )
 
-        finalStatus = outcome.status
-        finalResult = outcome.result
-        finalSummary = outcome.summary || claimed.summary
-      } catch (executionError) {
-        console.error(
-          'Confirmed action execution threw:',
-          executionError
-        )
+      if (blockedMessage) {
+        finalResult = { error: blockedMessage }
+      } else {
+        try {
+          // Re-validates ownership and target existence again right before
+          // writing, since the target (or a referenced project/parent) may
+          // have been deleted since the action was created.
+          const outcome = await executeConfirmedAction(claimed)
+
+          finalStatus = outcome.status
+          finalResult = outcome.result
+          finalSummary = outcome.summary || claimed.summary
+        } catch (executionError) {
+          console.error(
+            'Confirmed action execution threw:',
+            executionError
+          )
+        }
       }
 
       try {

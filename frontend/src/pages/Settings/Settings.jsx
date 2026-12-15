@@ -1,6 +1,7 @@
 import { version } from '../../../package.json'
 import SettingsSection from '../../components/Settings/SettingsSection'
 import ThemeSelector from '../../components/Settings/ThemeSelector'
+import AiAssistantSettings from '../../components/Settings/AiAssistantSettings'
 import DataSettings from '../../components/Settings/DataSettings'
 import './Settings.css'
 
@@ -34,8 +35,10 @@ function Settings() {
         <SettingsSection
           id="ai"
           title="AI"
-          description="How the AI Assistant works for you."
-        />
+          description="How the AI Assistant works for you. The choices are saved to your account."
+        >
+          <AiAssistantSettings />
+        </SettingsSection>
 
         <SettingsSection
           id="data"

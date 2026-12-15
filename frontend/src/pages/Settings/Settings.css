@@ -141,6 +141,80 @@
   font-size: 12px;
 }
 
+/* AI */
+
+.settings-ai h3 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-ai-description {
+  max-width: 520px;
+  margin: 6px 0 12px;
+  color: var(--color-text-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.settings-ai-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-ai-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-control);
+  border-radius: 7px;
+  background: var(--color-surface-light);
+  cursor: pointer;
+}
+
+.settings-ai-option:hover {
+  border-color: var(--color-border-hover);
+}
+
+.settings-ai-option:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.settings-ai-option input {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+  outline: none;
+  accent-color: var(--color-accent);
+  color-scheme: var(--color-scheme);
+  cursor: pointer;
+}
+
+.settings-ai-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-ai-option-label {
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.settings-ai-option-description {
+  color: var(--color-text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 /* Data */
 
 .settings-data {

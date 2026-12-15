@@ -3,57 +3,162 @@ import { saveSettings } from '../../api/settings'
 import { getTheme, showTheme, useTheme } from '../../utils/theme'
 import { SettingsContext } from './settingsContext'
 
+// What the AI Assistant may do, as in the backend. Each is on unless the
+// user has turned it off.
+const ASSISTANT_CAPABILITIES = ['calendar', 'timer', 'imageGeneration']
+
+function readAssistantCapabilities(settings) {
+  const saved = settings?.ai?.assistant?.capabilities
+
+  return Object.fromEntries(
+    ASSISTANT_CAPABILITIES.map((capability) => [
+      capability,
+      saved?.[capability] !== false,
+    ])
+  )
+}
+
 // App applies the user's saved theme before this is rendered, so the theme
-// on the page is the saved one when the provider starts.
-function SettingsProvider({ children }) {
+// on the page is the saved one when the provider starts. initialSettings
+// are the user's saved settings, and onSettingsSaved gets the settings the
+// server returns after each save.
+function SettingsProvider({
+  children,
+  initialSettings = null,
+  onSettingsSaved,
+}) {
   const theme = useTheme()
   const [themeError, setThemeError] = useState('')
   const savedThemeRef = useRef(null)
   const requestedThemeRef = useRef(null)
+
+  const [assistantCapabilities, setAssistantCapabilities] = useState(() =>
+    readAssistantCapabilities(initialSettings)
+  )
+  const [assistantError, setAssistantError] = useState('')
+  const savedCapabilitiesRef = useRef(assistantCapabilities)
+  // The latest change asked for each capability
+  const requestedCapabilitiesRef = useRef({})
+
+  // One queue for every save, so saves run one at a time and the last
+  // choice is also the last one saved
   const saveQueueRef = useRef(Promise.resolve())
+  const onSettingsSavedRef = useRef(onSettingsSaved)
+
+  useEffect(() => {
+    onSettingsSavedRef.current = onSettingsSaved
+  }, [onSettingsSaved])
 
   useEffect(() => {
     savedThemeRef.current = getTheme()
 
     return () => {
-      // Signed out: an unfinished save must not change the theme anymore
+      // Signed out: an unfinished save must not change the settings anymore
       requestedThemeRef.current = null
+      requestedCapabilitiesRef.current = {}
     }
   }, [])
 
-  // Shown at once and saved in the background. Saves run one at a time, so
-  // the last choice is also the last one saved. If saving it fails, the page
-  // returns to the theme that is saved.
-  const changeTheme = useCallback((nextTheme) => {
-    const request = { theme: nextTheme }
-
-    requestedThemeRef.current = request
-    showTheme(nextTheme)
-    setThemeError('')
-
-    saveQueueRef.current = saveQueueRef.current.then(async () => {
-      // A newer choice is already waiting
-      if (requestedThemeRef.current !== request) {
-        return
-      }
-
-      try {
-        await saveSettings({ appearance: { theme: nextTheme } })
-        savedThemeRef.current = nextTheme
-      } catch (error) {
-        console.error('Failed to save the theme:', error)
-
-        if (requestedThemeRef.current === request) {
-          showTheme(savedThemeRef.current)
-          setThemeError('The theme could not be saved. Please try again.')
-        }
-      }
-    })
+  const reportSaved = useCallback((savedSettings) => {
+    savedCapabilitiesRef.current =
+      readAssistantCapabilities(savedSettings)
+    onSettingsSavedRef.current?.(savedSettings)
   }, [])
 
+  // Shown at once and saved in the background. If saving it fails, the page
+  // returns to the theme that is saved.
+  const changeTheme = useCallback(
+    (nextTheme) => {
+      const request = { theme: nextTheme }
+
+      requestedThemeRef.current = request
+      showTheme(nextTheme)
+      setThemeError('')
+
+      saveQueueRef.current = saveQueueRef.current.then(async () => {
+        // A newer choice is already waiting
+        if (requestedThemeRef.current !== request) {
+          return
+        }
+
+        try {
+          const savedSettings = await saveSettings({
+            appearance: { theme: nextTheme },
+          })
+          savedThemeRef.current = nextTheme
+          reportSaved(savedSettings)
+        } catch (error) {
+          console.error('Failed to save the theme:', error)
+
+          if (requestedThemeRef.current === request) {
+            showTheme(savedThemeRef.current)
+            setThemeError('The theme could not be saved. Please try again.')
+          }
+        }
+      })
+    },
+    [reportSaved]
+  )
+
+  // Turns one AI Assistant feature on or off. Shown at once and saved in
+  // the background; if saving fails, the switch returns to the saved value.
+  const changeAssistantCapability = useCallback(
+    (capability, enabled) => {
+      const request = { enabled }
+
+      requestedCapabilitiesRef.current[capability] = request
+      setAssistantCapabilities((current) => ({
+        ...current,
+        [capability]: enabled,
+      }))
+      setAssistantError('')
+
+      saveQueueRef.current = saveQueueRef.current.then(async () => {
+        // A newer choice for the same feature is already waiting
+        if (requestedCapabilitiesRef.current[capability] !== request) {
+          return
+        }
+
+        try {
+          const savedSettings = await saveSettings({
+            ai: { assistant: { capabilities: { [capability]: enabled } } },
+          })
+          reportSaved(savedSettings)
+        } catch (error) {
+          console.error('Failed to save the AI setting:', error)
+
+          if (requestedCapabilitiesRef.current[capability] === request) {
+            setAssistantCapabilities((current) => ({
+              ...current,
+              [capability]: savedCapabilitiesRef.current[capability],
+            }))
+            setAssistantError(
+              'The AI setting could not be saved. Please try again.'
+            )
+          }
+        }
+      })
+    },
+    [reportSaved]
+  )
+
   const value = useMemo(
-    () => ({ theme, themeError, changeTheme }),
-    [theme, themeError, changeTheme]
+    () => ({
+      theme,
+      themeError,
+      changeTheme,
+      assistantCapabilities,
+      assistantError,
+      changeAssistantCapability,
+    }),
+    [
+      theme,
+      themeError,
+      changeTheme,
+      assistantCapabilities,
+      assistantError,
+      changeAssistantCapability,
+    ]
   )
 
   return (

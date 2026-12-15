@@ -240,7 +240,10 @@ async function findGridFsContents(bucketName, ids) {
 // Reads everything and decides what goes into the zip. Returns data.json's
 // content and the GridFS contents to add, with their paths.
 async function prepareExport(userId) {
-  const account = await ACCOUNT_MODEL.findById(userId).lean()
+  // Not lean: a full document fills in the settings' defaults, so the
+  // export shows every setting, also those the user never changed
+  const accountDocument = await ACCOUNT_MODEL.findById(userId)
+  const account = accountDocument ? accountDocument.toObject() : null
   const documentsByKey = await readAllUserData(userId)
 
   const filePaths = planFilePaths(

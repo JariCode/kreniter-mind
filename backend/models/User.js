@@ -1,5 +1,17 @@
 const mongoose = require('mongoose')
-const { THEMES, DEFAULT_THEME } = require('../utils/settingsValidation')
+const {
+  THEMES,
+  DEFAULT_THEME,
+  ASSISTANT_CAPABILITIES,
+} = require('../utils/settingsValidation')
+
+// Every capability is a Boolean that is on by default
+const assistantCapabilitiesSchema = Object.fromEntries(
+  ASSISTANT_CAPABILITIES.map((capability) => [
+    capability,
+    { type: Boolean, default: true },
+  ])
+)
 
 const userSchema = new mongoose.Schema(
   {
@@ -17,6 +29,14 @@ const userSchema = new mongoose.Schema(
           type: String,
           enum: THEMES,
           default: DEFAULT_THEME,
+        },
+      },
+
+      // What the AI Assistant may do. The backend enforces these: a turned
+      // off feature is never offered to the model or carried out.
+      ai: {
+        assistant: {
+          capabilities: assistantCapabilitiesSchema,
         },
       },
     },
