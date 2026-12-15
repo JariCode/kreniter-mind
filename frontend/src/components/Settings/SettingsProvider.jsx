@@ -7,6 +7,12 @@ import { SettingsContext } from './settingsContext'
 // user has turned it off.
 const ASSISTANT_CAPABILITIES = ['calendar', 'timer', 'imageGeneration']
 
+const DEFAULT_ASSISTANT_VOICE = 'cedar'
+
+function readAssistantVoice(settings) {
+  return settings?.ai?.assistant?.voice || DEFAULT_ASSISTANT_VOICE
+}
+
 function readAssistantCapabilities(settings) {
   const saved = settings?.ai?.assistant?.capabilities
 
@@ -40,6 +46,13 @@ function SettingsProvider({
   // The latest change asked for each capability
   const requestedCapabilitiesRef = useRef({})
 
+  const [assistantVoice, setAssistantVoice] = useState(() =>
+    readAssistantVoice(initialSettings)
+  )
+  const [voiceError, setVoiceError] = useState('')
+  const savedVoiceRef = useRef(assistantVoice)
+  const requestedVoiceRef = useRef(null)
+
   // One queue for every save, so saves run one at a time and the last
   // choice is also the last one saved
   const saveQueueRef = useRef(Promise.resolve())
@@ -56,12 +69,14 @@ function SettingsProvider({
       // Signed out: an unfinished save must not change the settings anymore
       requestedThemeRef.current = null
       requestedCapabilitiesRef.current = {}
+      requestedVoiceRef.current = null
     }
   }, [])
 
   const reportSaved = useCallback((savedSettings) => {
     savedCapabilitiesRef.current =
       readAssistantCapabilities(savedSettings)
+    savedVoiceRef.current = readAssistantVoice(savedSettings)
     onSettingsSavedRef.current?.(savedSettings)
   }, [])
 
@@ -142,6 +157,40 @@ function SettingsProvider({
     [reportSaved]
   )
 
+  // The voice answers are read aloud with. Shown at once and saved in the
+  // background; if saving fails, the choice returns to the saved voice.
+  const changeAssistantVoice = useCallback(
+    (nextVoice) => {
+      const request = { voice: nextVoice }
+
+      requestedVoiceRef.current = request
+      setAssistantVoice(nextVoice)
+      setVoiceError('')
+
+      saveQueueRef.current = saveQueueRef.current.then(async () => {
+        // A newer choice is already waiting
+        if (requestedVoiceRef.current !== request) {
+          return
+        }
+
+        try {
+          const savedSettings = await saveSettings({
+            ai: { assistant: { voice: nextVoice } },
+          })
+          reportSaved(savedSettings)
+        } catch (error) {
+          console.error('Failed to save the voice:', error)
+
+          if (requestedVoiceRef.current === request) {
+            setAssistantVoice(savedVoiceRef.current)
+            setVoiceError('The voice could not be saved. Please try again.')
+          }
+        }
+      })
+    },
+    [reportSaved]
+  )
+
   const value = useMemo(
     () => ({
       theme,
@@ -150,6 +199,9 @@ function SettingsProvider({
       assistantCapabilities,
       assistantError,
       changeAssistantCapability,
+      assistantVoice,
+      voiceError,
+      changeAssistantVoice,
     }),
     [
       theme,
@@ -158,6 +210,9 @@ function SettingsProvider({
       assistantCapabilities,
       assistantError,
       changeAssistantCapability,
+      assistantVoice,
+      voiceError,
+      changeAssistantVoice,
     ]
   )
 

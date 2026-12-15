@@ -5,6 +5,22 @@ const DEFAULT_THEME = 'dark'
 // has never changed them keeps the assistant as it was.
 const ASSISTANT_CAPABILITIES = ['calendar', 'timer', 'imageGeneration']
 
+// The voices of the speech model (OpenAI Realtime API) the assistant can
+// read its answers aloud with
+const SPEECH_VOICES = [
+  'alloy',
+  'ash',
+  'ballad',
+  'cedar',
+  'coral',
+  'echo',
+  'marin',
+  'sage',
+  'shimmer',
+  'verse',
+]
+const DEFAULT_SPEECH_VOICE = 'cedar'
+
 function isPlainObject(value) {
   return (
     typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -64,6 +80,14 @@ function readAiSettings(ai, fields) {
     return 'Invalid AI settings'
   }
 
+  if (ai.assistant.voice !== undefined) {
+    if (!SPEECH_VOICES.includes(ai.assistant.voice)) {
+      return 'Invalid voice'
+    }
+
+    fields['settings.ai.assistant.voice'] = ai.assistant.voice
+  }
+
   const { capabilities } = ai.assistant
 
   if (capabilities === undefined) {
@@ -95,5 +119,7 @@ module.exports = {
   THEMES,
   DEFAULT_THEME,
   ASSISTANT_CAPABILITIES,
+  SPEECH_VOICES,
+  DEFAULT_SPEECH_VOICE,
   validateSettings,
 }

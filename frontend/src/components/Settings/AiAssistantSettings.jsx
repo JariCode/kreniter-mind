@@ -1,3 +1,4 @@
+import AssistantVoiceSelector from './AssistantVoiceSelector'
 import { useSettings } from './useSettings'
 
 const CAPABILITY_OPTIONS = [
@@ -80,6 +81,8 @@ function AiAssistantSettings() {
           {assistantError}
         </p>
       )}
+
+      <AssistantVoiceSelector />
     </div>
   )
 }

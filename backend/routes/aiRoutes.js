@@ -18,6 +18,12 @@ const {
   buildCapabilitiesNote,
 } = require('../ai/assistantSettings')
 const {
+  SpeechError,
+  getAssistantVoice,
+  synthesizeSpeech,
+} = require('../ai/realtimeSpeech')
+const { SPEECH_VOICES } = require('../utils/settingsValidation')
+const {
   formatCurrentDateTimeForAssistant,
 } = require('../utils/currentDateTime')
 
@@ -377,7 +383,8 @@ router.post(
   '/speech',
   async (req, res, next) => {
     try {
-      const { text } = req.body
+      // Also covers a request without a JSON body
+      const text = req.body?.text
 
       if (
         typeof text !== 'string' ||
@@ -394,60 +401,82 @@ router.post(
         })
       }
 
-      const openAIResponse =
-        await fetch(
-          'https://api.openai.com/v1/audio/speech',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization:
-                `Bearer ${process.env.OPENAI_API_KEY}`,
-            },
-            body: JSON.stringify({
-              model: 'gpt-4o-mini-tts',
-              voice: 'onyx',
-              input: text.trim(),
-              instructions:
-                'Speak naturally and clearly. Use Finnish pronunciation when the text is Finnish and English pronunciation when the text is English.',
-              response_format: 'mp3',
-            }),
-          }
-        )
-
-      if (!openAIResponse.ok) {
-        const errorData =
-          await openAIResponse.text()
-
-        console.error(
-          'OpenAI speech error:',
-          errorData
-        )
-
-        return res.status(502).json({
-          error: 'Speech service error',
-        })
-      }
-
-      const audioBuffer =
-        Buffer.from(
-          await openAIResponse.arrayBuffer()
-        )
-
-      res.set({
-        'Content-Type': 'audio/mpeg',
-        'Content-Length':
-          audioBuffer.length,
-        'Cache-Control':
-          'no-store',
-      })
-
-      res.send(audioBuffer)
+      await sendSpeech(
+        res,
+        text.trim(),
+        getAssistantVoice(req.user)
+      )
     } catch (error) {
       next(error)
     }
   }
 )
+
+// Said by the "Play sample" button in Settings, in both of the app's
+// languages
+const VOICE_SAMPLE_TEXT =
+  "Hi, I'm your Kreniter assistant. Hei, olen Kreniter-avustajasi."
+
+// Play a voice sample: the given voice, or the user's saved voice
+router.post(
+  '/speech/sample',
+  async (req, res, next) => {
+    try {
+      const voice = req.body?.voice
+
+      if (
+        voice !== undefined &&
+        !SPEECH_VOICES.includes(voice)
+      ) {
+        return res.status(400).json({
+          error: 'Invalid voice',
+        })
+      }
+
+      await sendSpeech(
+        res,
+        VOICE_SAMPLE_TEXT,
+        voice || getAssistantVoice(req.user)
+      )
+    } catch (error) {
+      next(error)
+    }
+  }
+)
+
+// Reads text aloud and sends it as WAV. Only the kind of a failure is
+// logged, never the text.
+async function sendSpeech(res, text, voice) {
+  let audio
+
+  try {
+    audio = await synthesizeSpeech(text, voice)
+  } catch (error) {
+    if (!(error instanceof SpeechError)) {
+      throw error
+    }
+
+    console.error('Speech generation error:', error.kind)
+
+    if (error.kind === 'timeout') {
+      return res.status(504).json({
+        error: 'Speech service timed out',
+      })
+    }
+
+    return res.status(502).json({
+      error: 'Speech service error',
+    })
+  }
+
+  res.set({
+    'Content-Type': 'audio/wav',
+    'Content-Length': audio.length,
+    'Cache-Control': 'no-store',
+  })
+
+  res.send(audio)
+}
 
 // Refuses the request when the user has turned image generation off.
 // Before the image rate limit, so a refused request does not use it up.

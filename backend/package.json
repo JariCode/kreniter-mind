@@ -11,6 +11,9 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=22.4.0"
+  },
   "dependencies": {
     "@clerk/express": "^2.1.70",
     "cors": "^2.8.6",

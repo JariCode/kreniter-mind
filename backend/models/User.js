@@ -3,6 +3,8 @@ const {
   THEMES,
   DEFAULT_THEME,
   ASSISTANT_CAPABILITIES,
+  SPEECH_VOICES,
+  DEFAULT_SPEECH_VOICE,
 } = require('../utils/settingsValidation')
 
 // Every capability is a Boolean that is on by default
@@ -37,6 +39,13 @@ const userSchema = new mongoose.Schema(
       ai: {
         assistant: {
           capabilities: assistantCapabilitiesSchema,
+
+          // The voice answers are read aloud with
+          voice: {
+            type: String,
+            enum: SPEECH_VOICES,
+            default: DEFAULT_SPEECH_VOICE,
+          },
         },
       },
     },

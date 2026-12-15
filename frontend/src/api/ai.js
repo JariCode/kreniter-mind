@@ -45,6 +45,14 @@ export function generateSpeech(text) {
   })
 }
 
+// A short sample of a voice, for choosing one in Settings
+export function generateVoiceSample(voice) {
+  return apiRequestBlob('/ai/speech/sample', {
+    method: 'POST',
+    body: JSON.stringify({ voice }),
+  })
+}
+
 export function generateImage(prompt) {
   return apiRequest('/ai/image', {
     method: 'POST',
