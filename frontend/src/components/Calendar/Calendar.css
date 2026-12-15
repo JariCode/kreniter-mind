@@ -476,7 +476,7 @@
   display: block;
   margin-bottom: 6px;
   color: var(--color-kicker);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
 }
@@ -513,6 +513,7 @@
   margin-bottom: 6px;
   color: var(--color-text-soft);
   font-size: 12px;
+  font-weight: 500;
 }
 
 .calendar-form-field input[type='text'],

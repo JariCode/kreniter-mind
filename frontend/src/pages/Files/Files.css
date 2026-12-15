@@ -15,7 +15,7 @@
 }
 
 .files-project-selector label {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -436,7 +436,7 @@
 .files-modal-kicker {
   margin-bottom: 6px;
   color: var(--color-kicker);
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.16em;
 }
@@ -664,7 +664,7 @@
 .files-dialog-form label {
   display: block;
   margin-bottom: 8px;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -713,7 +713,7 @@
   display: block;
   margin-bottom: 8px;
   color: var(--color-danger-kicker);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
 }

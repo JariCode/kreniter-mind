@@ -161,17 +161,15 @@
     --column-text-mix: 40%;
     --calendar-outside-opacity: 1;
     --accent-strength: 2;
-    --panel-gradient: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.3),
-      rgba(var(--color-accent-rgb), 0.02)
-    );
 
     /* Base */
     --color-background: #d5e0f0;
     --color-surface: #eaf2fc;
     --color-surface-light: #dfe9f7;
-    --color-border: #a9c0dd;
+    /* Edges of cards, panels and dividers: decoration, neutral and light.
+       Fields and buttons use --color-border-control. */
+    --color-border: #c3ccd8;
+    --color-border-card-hover: #a7b2c0;
     --color-border-soft: rgba(20, 78, 160, 0.16);
     --color-text: #1b2330;
     --color-text-soft: #222d40;
@@ -180,7 +178,6 @@
     --color-accent-rgb: 0, 102, 224;
     --color-accent-line: #1a67c4;
     --color-accent-text: #04357a;
-    --color-panel-edge: #7fa9de;
 
     /* Text */
     --color-heading: #1b2330;
@@ -275,46 +272,25 @@
     --color-status-todo: #5c6976;
   }
 
-  /* A soft blue glow from the top left and bottom right of the window */
+  /* A faint blue glow from the top left and bottom right of the window */
   :root[data-theme='light'] .dashboard {
     background:
       radial-gradient(
         circle at 12% 0%,
-        rgba(var(--color-accent-rgb), 0.1),
+        rgba(var(--color-accent-rgb), 0.05),
         transparent 48%
       ) fixed,
       radial-gradient(
         circle at 100% 100%,
-        rgba(var(--color-accent-rgb), 0.09),
+        rgba(var(--color-accent-rgb), 0.045),
         transparent 46%
       ) fixed,
       var(--color-background);
   }
 
-  /* Panels, cards and dialogs: a light vertical gradient over their own color */
-  :root[data-theme='light'] :is(
-    .widget-library,
-    .settings-sections,
-    .project-form-panel,
-    .task-form-panel,
-    .note-form-panel,
-    .projects-list,
-    .tasks-list,
-    .time-task-list,
-    .timeline-panel,
-    .reports-empty,
-    .reports-summary-card,
-    .reports-section,
-    .note-item,
-    .calendar-modal,
-    .delete-dialog,
-    .files-delete-dialog
-  ),
-  :root[data-theme='light'] .task-column .task-item {
-    background-image: var(--panel-gradient);
-  }
-
-  /* The same for panels whose border is a gradient too */
+  /* Cards, panels and dialogs are flat and have a thin neutral edge. They
+     stand apart from the background by their color and a soft shadow;
+     blue is kept for the current page, buttons, links and focus. */
   :root[data-theme='light'] :is(
     .dashboard-widget,
     .assistant-workspace,
@@ -326,20 +302,15 @@
     .reports-header-panel,
     .time-project-total
   ) {
-    background:
-      var(--panel-gradient) padding-box,
-      linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-      linear-gradient(
-        135deg,
-        var(--color-panel-edge),
-        var(--color-border) 45%,
-        var(--color-panel-edge)
-      ) border-box;
+    border-color: var(--color-border);
+    background: var(--color-surface);
   }
 
-  /* Edges of cards and dialogs are decoration: lighter than the edges of
-     fields and buttons (--color-border-control) */
-  :root[data-theme='light'] .note-item {
+  :root[data-theme='light'] :is(
+    .note-item,
+    .board-column-dialog,
+    .files-replace-dialog
+  ) {
     border-color: var(--color-border);
   }
 
@@ -347,9 +318,15 @@
     .dashboard-widget,
     .notes-column,
     .task-column .task-item
-  ):hover,
-  :root[data-theme='light'] :is(.board-column-dialog, .files-replace-dialog) {
-    border-color: var(--color-panel-edge);
+  ):hover {
+    border-color: var(--color-border-card-hover);
+  }
+
+  /* No blue glow around a hovered widget, only a deeper shadow */
+  :root[data-theme='light'] .dashboard-widget:hover {
+    box-shadow:
+      0 1px 3px rgba(var(--color-shadow-rgb), 0.12),
+      0 10px 28px rgba(var(--color-shadow-rgb), 0.18);
   }
 
   :root[data-theme='light'] :is(
@@ -357,34 +334,10 @@
     .cl-userButtonPopoverCard,
     .cl-userProfile
   ) {
-    border-color: var(--color-panel-edge) !important;
-  }
-
-  /* A thin blue line along the top edge */
-  :root[data-theme='light'] :is(
-    .dashboard-widget,
-    .widget-library,
-    .settings-sections,
-    .project-form-panel,
-    .task-form-panel,
-    .note-form-panel,
-    .projects-list,
-    .tasks-list,
-    .time-task-list,
-    .time-project-total,
-    .timeline-panel,
-    .files-workspace,
-    .assistant-workspace,
-    .calendar-workspace,
-    .calendar-modal,
-    .reports-empty,
-    .reports-header-panel,
-    .reports-summary-card,
-    .reports-section,
-    .note-item
-  ),
-  :root[data-theme='light'] .task-column .task-item {
-    border-top-color: var(--color-panel-edge);
+    border-color: var(--color-border) !important;
+    box-shadow:
+      0 1px 2px rgba(var(--color-shadow-rgb), 0.1),
+      0 12px 32px rgba(var(--color-shadow-rgb), 0.18) !important;
   }
 
   /* A soft shadow lifts the panels from the background. :where() keeps the
@@ -756,7 +709,7 @@ button {
   display: block;
   margin-bottom: 8px;
   color: var(--color-danger-kicker);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
 }
@@ -1013,7 +966,7 @@ button {
   display: block;
   margin-bottom: 4px;
   color: var(--color-kicker);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -1132,7 +1085,7 @@ button {
 .project-form-grid label span,
 .task-form-grid label span {
   color: var(--color-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1233,7 +1186,7 @@ button {
   padding: 14px 20px;
   border-bottom: 1px solid var(--color-border);
   color: var(--color-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.14em;
 }

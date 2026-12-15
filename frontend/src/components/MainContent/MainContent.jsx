@@ -1518,7 +1518,8 @@ function MainContent({
                     style={{
                       margin: '5px 0 0',
                       color: 'var(--color-muted)',
-                      fontSize: '11px',
+                      fontSize: '12px',
+                      fontWeight: 500,
                     }}
                   >
                     Project total time

@@ -15,7 +15,7 @@
   gap: 7px;
 }
 .reports-project-select label {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -165,6 +165,20 @@
   margin-top: 4px;
   color: var(--color-muted);
   font-size: 11px;
+}
+/* Larger on screen only: a printed report keeps the sizes above */
+@media screen {
+  .reports-panel-kicker,
+  .reports-section-kicker {
+    font-size: 12px;
+  }
+  .reports-summary-card span,
+  .reports-summary-card small {
+    font-size: 12px;
+  }
+  .reports-summary-card small {
+    font-weight: 500;
+  }
 }
 .reports-sections-grid {
   display: grid;
