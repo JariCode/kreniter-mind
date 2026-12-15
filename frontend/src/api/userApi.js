@@ -1,7 +1,8 @@
 import { apiRequest } from './api'
 
-export async function getCurrentUser(getToken) {
-  const token = await getToken()
+// skipCache: true asks Clerk for a new token instead of a cached one
+export async function getCurrentUser(getToken, { skipCache = false } = {}) {
+  const token = await getToken(skipCache ? { skipCache: true } : undefined)
 
   return apiRequest('/users/me', {
     headers: {

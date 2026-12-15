@@ -7,16 +7,20 @@ export function setAuthTokenGetter(getToken) {
 }
 
 async function fetchApiResponse(endpoint, options = {}) {
-  const token = getAuthToken ? await getAuthToken() : null
-
   const headers = new Headers(options.headers)
 
   if (options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
 
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`)
+  // A caller that sets its own Authorization header (e.g. a fresh token
+  // fetched with skipCache) keeps it
+  if (!headers.has('Authorization')) {
+    const token = getAuthToken ? await getAuthToken() : null
+
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`)
+    }
   }
 
   const response = await fetch(`${API_URL}${endpoint}`, {

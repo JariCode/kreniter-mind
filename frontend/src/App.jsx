@@ -86,7 +86,21 @@ function App() {
       try {
         setAuthTokenGetter(getToken)
 
-        const { user } = await getCurrentUser(getToken)
+        let result
+
+        try {
+          result = await getCurrentUser(getToken)
+        } catch (error) {
+          // Right after sign-in the first token is sometimes rejected.
+          // Try once more with a fresh token before showing the error.
+          if (error?.status !== 401 || cancelled) {
+            throw error
+          }
+
+          result = await getCurrentUser(getToken, { skipCache: true })
+        }
+
+        const { user } = result
 
         if (!cancelled) {
           // Before the app is shown, so it never appears in the wrong theme
