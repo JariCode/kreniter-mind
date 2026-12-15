@@ -35,7 +35,6 @@ function Calendar() {
       <section className="calendar-workspace">
         <CalendarView
           ref={calendarRef}
-          storageKey="calendar-view-page"
           maxEventsPerDay={4}
           showAddButton={false}
         />

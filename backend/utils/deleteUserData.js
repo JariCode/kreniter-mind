@@ -17,6 +17,8 @@ const TasksView = require('../models/TasksView')
 const TimeView = require('../models/TimeView')
 const Timeline = require('../models/Timeline')
 const BoardColumn = require('../models/BoardColumn')
+const FilesView = require('../models/FilesView')
+const CalendarView = require('../models/CalendarView')
 
 // Every model in backend/models, and the field that ties its documents to a
 // user, found by reading each schema directly:
@@ -26,9 +28,11 @@ const BoardColumn = require('../models/BoardColumn')
 //   AIPendingAction  userId (direct)
 //   ActiveTimer      userId (direct, unique: at most one per user)
 //   BoardColumn      userId (direct)
+//   CalendarView     userId (direct, unique: at most one per user)
 //   CalendarEvent    userId (direct)
 //   DashboardLayout  userId (direct, unique: at most one per user)
 //   File             userId (direct) + gridFsId -> GridFS bucket "files"
+//   FilesView        userId (direct, unique: at most one per user)
 //   Folder           userId (direct)
 //   Note             userId (direct)
 //   Project          userId (direct)
@@ -106,6 +110,8 @@ async function deleteAllUserData(userId) {
         timeViews,
         timelines,
         boardColumns,
+        filesViews,
+        calendarViews,
       ] = await Promise.all([
         Project.deleteMany({ userId }, { session }),
         Task.deleteMany({ userId }, { session }),
@@ -127,6 +133,8 @@ async function deleteAllUserData(userId) {
         TimeView.deleteMany({ userId }, { session }),
         Timeline.deleteMany({ userId }, { session }),
         BoardColumn.deleteMany({ userId }, { session }),
+        FilesView.deleteMany({ userId }, { session }),
+        CalendarView.deleteMany({ userId }, { session }),
       ])
 
       const user = await User.deleteOne(
@@ -152,6 +160,8 @@ async function deleteAllUserData(userId) {
         timeViews: timeViews.deletedCount,
         timelines: timelines.deletedCount,
         boardColumns: boardColumns.deletedCount,
+        filesViews: filesViews.deletedCount,
+        calendarViews: calendarViews.deletedCount,
         user: user.deletedCount,
       }
     })

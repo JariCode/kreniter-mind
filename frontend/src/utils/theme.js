@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-// The theme is saved in the user's settings (PUT /api/settings). The browser
-// only keeps a copy, which public/theme-init.js reads before the first paint.
-export const THEME_STORAGE_KEY = 'kreniter-theme'
+// The theme is saved in the user's settings (PUT /api/settings) and arrives
+// with /users/me. Until then, and on the landing page, the page is dark.
 export const DEFAULT_THEME = 'dark'
 export const THEMES = ['dark', 'light']
 
@@ -28,27 +27,10 @@ export function showTheme(theme) {
   listeners.forEach((listener) => listener())
 }
 
-// Shows a theme and remembers it for the next page load
-export function applyTheme(theme) {
-  showTheme(theme)
-
-  try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, getTheme())
-  } catch {
-    // Not remembered: the theme still comes from the user's settings
-  }
-}
-
 // Back to the default theme for the landing page, so the next user of the
 // browser does not start with the previous user's theme
 export function resetTheme() {
   showTheme(DEFAULT_THEME)
-
-  try {
-    window.localStorage.removeItem(THEME_STORAGE_KEY)
-  } catch {
-    // Nothing was stored
-  }
 }
 
 export function useTheme() {

@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { saveSettings } from '../../api/settings'
-import {
-  applyTheme,
-  getTheme,
-  showTheme,
-  THEME_STORAGE_KEY,
-  THEMES,
-  useTheme,
-} from '../../utils/theme'
+import { getTheme, showTheme, useTheme } from '../../utils/theme'
 import { SettingsContext } from './settingsContext'
 
 // App applies the user's saved theme before this is rendered, so the theme
@@ -22,22 +15,7 @@ function SettingsProvider({ children }) {
   useEffect(() => {
     savedThemeRef.current = getTheme()
 
-    // Another tab changed the theme. It also saved it, so only show it here.
-    function handleStorage(event) {
-      if (
-        event.key === THEME_STORAGE_KEY &&
-        THEMES.includes(event.newValue)
-      ) {
-        savedThemeRef.current = event.newValue
-        showTheme(event.newValue)
-      }
-    }
-
-    window.addEventListener('storage', handleStorage)
-
     return () => {
-      window.removeEventListener('storage', handleStorage)
-
       // Signed out: an unfinished save must not change the theme anymore
       requestedThemeRef.current = null
     }
@@ -50,7 +28,7 @@ function SettingsProvider({ children }) {
     const request = { theme: nextTheme }
 
     requestedThemeRef.current = request
-    applyTheme(nextTheme)
+    showTheme(nextTheme)
     setThemeError('')
 
     saveQueueRef.current = saveQueueRef.current.then(async () => {
@@ -66,7 +44,7 @@ function SettingsProvider({ children }) {
         console.error('Failed to save the theme:', error)
 
         if (requestedThemeRef.current === request) {
-          applyTheme(savedThemeRef.current)
+          showTheme(savedThemeRef.current)
           setThemeError('The theme could not be saved. Please try again.')
         }
       }

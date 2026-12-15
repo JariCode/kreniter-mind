@@ -12,6 +12,10 @@ import {
 } from '../../api/calendarEvents'
 import { getCalendarItems } from '../../api/calendar'
 import { getProjects } from '../../api/projects'
+import {
+  getCalendarView,
+  saveCalendarView,
+} from '../../api/calendarView'
 import HoverTooltip from '../Tooltip/HoverTooltip'
 import { getTooltipPosition } from '../Tooltip/tooltipPosition'
 import {
@@ -38,39 +42,21 @@ import './Calendar.css'
 
 const VIEWS = ['month', 'week', 'day']
 
-function readStoredView(storageKey) {
-  try {
-    const stored = window.localStorage.getItem(storageKey)
-    return VIEWS.includes(stored) ? stored : 'month'
-  } catch {
-    return 'month'
-  }
-}
-
-function writeStoredView(storageKey, view) {
-  try {
-    window.localStorage.setItem(storageKey, view)
-  } catch {
-    // Storage can be unavailable (private browsing, quota); the view
-    // just won't be remembered next time, which is fine.
-  }
-}
-
 // Shared calendar logic and views (Day/Week/Month), used by both the
 // Calendar page and the dashboard's Calendar widget so the behavior
 // never has to be duplicated.
 const CalendarView = forwardRef(function CalendarView(
   {
-    storageKey,
     maxEventsPerDay,
     compact,
     showAddButton = true,
   },
   ref
 ) {
-  const [view, setView] = useState(() =>
-    readStoredView(storageKey)
-  )
+  // The chosen view is saved in the user's settings. Items are loaded only
+  // once it is known, so the month is not fetched first for nothing.
+  const [view, setView] = useState('month')
+  const [viewLoaded, setViewLoaded] = useState(false)
   const [anchorDate, setAnchorDate] = useState(() =>
     toDateOnly(new Date())
   )
@@ -113,6 +99,36 @@ const CalendarView = forwardRef(function CalendarView(
   useEffect(() => {
     let cancelled = false
 
+    async function loadSavedView() {
+      try {
+        const data = await getCalendarView()
+
+        if (!cancelled && VIEWS.includes(data?.view)) {
+          setView(data.view)
+        }
+      } catch (err) {
+        console.error('Failed to load the calendar view:', err)
+      } finally {
+        if (!cancelled) {
+          setViewLoaded(true)
+        }
+      }
+    }
+
+    loadSavedView()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!viewLoaded) {
+      return
+    }
+
+    let cancelled = false
+
     async function loadCalendarItems() {
       try {
         setLoading(true)
@@ -143,7 +159,7 @@ const CalendarView = forwardRef(function CalendarView(
     return () => {
       cancelled = true
     }
-  }, [range])
+  }, [range, viewLoaded])
 
   useEffect(() => {
     async function loadProjects() {
@@ -213,7 +229,10 @@ const CalendarView = forwardRef(function CalendarView(
 
   function changeView(nextView) {
     setView(nextView)
-    writeStoredView(storageKey, nextView)
+
+    saveCalendarView(nextView).catch((err) => {
+      console.error('Failed to save the calendar view:', err)
+    })
   }
 
   function goToToday() {

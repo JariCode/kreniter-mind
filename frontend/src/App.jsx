@@ -10,7 +10,7 @@ import {
 } from './components/TimeTracker/TimeTracker'
 import BoardColumnsProvider from './components/BoardColumns/BoardColumnsProvider'
 import SettingsProvider from './components/Settings/SettingsProvider'
-import { applyTheme, resetTheme } from './utils/theme'
+import { resetTheme, showTheme } from './utils/theme'
 
 function App() {
   const { isLoaded, isSignedIn } = useUser()
@@ -50,7 +50,7 @@ function App() {
 
         if (!cancelled) {
           // Before the app is shown, so it never appears in the wrong theme
-          applyTheme(user?.settings?.appearance?.theme)
+          showTheme(user?.settings?.appearance?.theme)
           setAuthInitialized(true)
         }
       } catch (error) {

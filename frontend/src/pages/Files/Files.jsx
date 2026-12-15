@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getProjects } from '../../api/projects'
+import { getFilesView, saveFilesView } from '../../api/filesView'
 import {
   getFolders,
   createFolder,
@@ -17,7 +18,6 @@ import {
 import './Files.css'
 
 const NO_PROJECT = 'no-project'
-const PROJECT_STORAGE_KEY = 'kreniter-files-project'
 const FOLDER_DROP_MESSAGE =
   "Folders can't be uploaded. Open the folder and drag the files instead."
 const MAX_UPLOAD_SIZE = 100 * 1024 * 1024
@@ -152,12 +152,18 @@ function Files() {
 
   async function loadProjects() {
     try {
-      const data = await getProjects()
+      const [data, filesView] = await Promise.all([
+        getProjects(),
+        // The saved choice is not essential: without it the first
+        // project is shown
+        getFilesView().catch((viewError) => {
+          console.error('Failed to load the Files view:', viewError)
+          return null
+        }),
+      ])
       setProjects(data)
 
-      const savedProjectId = localStorage.getItem(
-        PROJECT_STORAGE_KEY
-      )
+      const savedProjectId = filesView?.selectedProjectId
 
       const projectExists = data.some(
         (project) =>
@@ -208,7 +214,9 @@ function Files() {
   function handleProjectChange(event) {
     const value = event.target.value
     setSelectedProjectId(value)
-    localStorage.setItem(PROJECT_STORAGE_KEY, value)
+    saveFilesView(value).catch((saveError) => {
+      console.error('Failed to save the Files view:', saveError)
+    })
     setActionError('')
   }
 
