@@ -7,11 +7,7 @@ const Folder = require('../models/Folder')
 const File = require('../models/File')
 const TimeEntry = require('../models/TimeEntry')
 const ActiveTimer = require('../models/ActiveTimer')
-const TasksView = require('../models/TasksView')
-const TimeView = require('../models/TimeView')
-const Timeline = require('../models/Timeline')
-const ReportsView = require('../models/ReportsView')
-const FilesView = require('../models/FilesView')
+const { resetSelectedProject } = require('./userDataModels')
 
 // Single source of truth for deleting tasks and projects without leaving
 // orphan rows behind. Used by both the REST routes and the AI Assistant's
@@ -172,8 +168,9 @@ async function getProjectDeletePreview(userId, projectId) {
 // project is empty, deletes it along with any TimeEntries still pointing
 // at it (time logged directly on the project, with no task) and its board
 // columns, and resets
-// any saved view (Tasks/Time/Timeline/Reports/Files) that had this project
-// selected back to "no project selected" -- all in one transaction.
+// any saved view that had this project selected back to "no project
+// selected" (the views marked with selectedProject in userDataModels.js)
+// -- all in one transaction.
 // Returns { error } if the project does not exist or does not belong to
 // this user, or { blocked: true, taskCount, noteCount, folderCount,
 // fileCount } if it still has content.
@@ -252,42 +249,7 @@ async function deleteProject(userId, projectId) {
         { session }
       )
 
-      await Promise.all([
-        TasksView.updateMany(
-          {
-            userId,
-            selectedProjectId: String(project._id),
-          },
-          { $set: { selectedProjectId: null } },
-          { session }
-        ),
-        TimeView.updateMany(
-          {
-            userId,
-            selectedProjectId: String(project._id),
-          },
-          { $set: { selectedProjectId: null } },
-          { session }
-        ),
-        Timeline.updateMany(
-          { userId, selectedProjectId: project._id },
-          { $set: { selectedProjectId: null } },
-          { session }
-        ),
-        ReportsView.updateMany(
-          { userId, selectedProjectId: project._id },
-          { $set: { selectedProjectId: null } },
-          { session }
-        ),
-        FilesView.updateMany(
-          {
-            userId,
-            selectedProjectId: String(project._id),
-          },
-          { $set: { selectedProjectId: null } },
-          { session }
-        ),
-      ])
+      await resetSelectedProject(userId, project._id, session)
 
       result = {
         project,

@@ -41,16 +41,22 @@ function isValidWidgetList(widgets) {
 
 router.get('/', async (req, res, next) => {
   try {
-    let layout = await DashboardLayout.findOne({
-      userId: req.user._id,
-    })
-
-    if (!layout) {
-      layout = await DashboardLayout.create({
-        userId: req.user._id,
-        widgets: defaultWidgets,
-      })
-    }
+    // One atomic upsert, so two requests at the same time (a fresh account,
+    // or right after the app data was deleted) cannot both try to create
+    // the row and fail on the unique userId index
+    const layout = await DashboardLayout.findOneAndUpdate(
+      { userId: req.user._id },
+      {
+        $setOnInsert: {
+          widgets: defaultWidgets,
+        },
+      },
+      {
+        returnDocument: 'after',
+        upsert: true,
+        setDefaultsOnInsert: true,
+      }
+    )
 
     res.json(layout)
   } catch (error) {

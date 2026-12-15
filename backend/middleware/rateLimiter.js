@@ -60,6 +60,20 @@ const aiImageLimiter = rateLimit({
   },
 })
 
+// Data download and app data deletion: heavy and rarely needed, so a much
+// lower limit than the other routes. Comes on top of apiLimiter.
+
+const dataLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: limitFromEnv('RATE_LIMIT_DATA_MAX', 5),
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: userOrIpKeyGenerator,
+  message: {
+    error: 'Too many requests. Please try again later.',
+  },
+})
+
 // Clerk webhook rate limiting. No Clerk user on these requests, so the key
 // is always the IP.
 
@@ -78,5 +92,6 @@ module.exports = {
   apiLimiter,
   aiLimiter,
   aiImageLimiter,
+  dataLimiter,
   webhookLimiter,
 }

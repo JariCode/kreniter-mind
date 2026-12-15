@@ -9,6 +9,7 @@ const connectDatabase = require('./utils/database')
 const { apiLimiter, aiLimiter, webhookLimiter } = require('./middleware/rateLimiter')
 const authMiddleware = require('./middleware/authMiddleware')
 const sanitize = require('./middleware/sanitize')
+const { findUserDataModelProblems } = require('./utils/userDataModels')
 
 const projectRoutes = require('./routes/projectRoutes')
 const taskRoutes = require('./routes/taskRoutes')
@@ -24,6 +25,7 @@ const tasksViewRoutes = require('./routes/tasksViewRoutes')
 const timeViewRoutes = require('./routes/timeViewRoutes')
 const filesViewRoutes = require('./routes/filesViewRoutes')
 const calendarViewRoutes = require('./routes/calendarViewRoutes')
+const dataRoutes = require('./routes/dataRoutes')
 const aiRoutes = require('./routes/aiRoutes')
 const folderRoutes = require('./routes/folderRoutes')
 const fileRoutes = require('./routes/fileRoutes')
@@ -160,6 +162,7 @@ app.use('/api/files', authMiddleware, fileRoutes)
 app.use('/api/reports-view', authMiddleware, reportsViewRoutes)
 app.use('/api/files-view', authMiddleware, filesViewRoutes)
 app.use('/api/calendar-view', authMiddleware, calendarViewRoutes)
+app.use('/api/data', authMiddleware, dataRoutes)
 app.use('/api/calendar-events', authMiddleware, calendarEventRoutes)
 app.use('/api/calendar', authMiddleware, calendarRoutes)
 
@@ -225,6 +228,18 @@ app.use((err, req, res, next) => {
 
 // Start server after database connection
 async function startServer() {
+  // Every model with user data must be in USER_DATA_MODELS, or deleting
+  // and downloading the data would silently leave it out
+  const modelProblems = findUserDataModelProblems()
+
+  if (modelProblems.length > 0) {
+    modelProblems.forEach((problem) => console.error(`ERROR: ${problem}`))
+    console.error(
+      'Backend not started: add the models above to USER_DATA_MODELS in backend/utils/userDataModels.js'
+    )
+    process.exit(1)
+  }
+
   await connectDatabase()
 
   app.listen(PORT, () => {

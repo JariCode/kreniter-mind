@@ -8,16 +8,22 @@ const router = express.Router()
 
 router.get('/', async (req, res, next) => {
   try {
-    let filesView = await FilesView.findOne({
-      userId: req.user._id,
-    })
-
-    if (!filesView) {
-      filesView = await FilesView.create({
-        userId: req.user._id,
-        selectedProjectId: null,
-      })
-    }
+    // One atomic upsert, so two requests at the same time (a fresh account,
+    // or right after the app data was deleted) cannot both try to create
+    // the row and fail on the unique userId index
+    const filesView = await FilesView.findOneAndUpdate(
+      { userId: req.user._id },
+      {
+        $setOnInsert: {
+          selectedProjectId: null,
+        },
+      },
+      {
+        returnDocument: 'after',
+        upsert: true,
+        setDefaultsOnInsert: true,
+      }
+    )
 
     res.json(filesView)
   } catch (error) {

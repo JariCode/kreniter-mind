@@ -8,16 +8,22 @@ const router = express.Router()
 
 router.get('/', async (req, res, next) => {
   try {
-    let timeView = await TimeView.findOne({
-      userId: req.user._id,
-    })
-
-    if (!timeView) {
-      timeView = await TimeView.create({
-        userId: req.user._id,
-        selectedProjectId: null,
-      })
-    }
+    // One atomic upsert, so two requests at the same time (a fresh account,
+    // or right after the app data was deleted) cannot both try to create
+    // the row and fail on the unique userId index
+    const timeView = await TimeView.findOneAndUpdate(
+      { userId: req.user._id },
+      {
+        $setOnInsert: {
+          selectedProjectId: null,
+        },
+      },
+      {
+        returnDocument: 'after',
+        upsert: true,
+        setDefaultsOnInsert: true,
+      }
+    )
 
     res.json(timeView)
   } catch (error) {

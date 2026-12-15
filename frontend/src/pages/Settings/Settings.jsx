@@ -1,6 +1,7 @@
 import { version } from '../../../package.json'
 import SettingsSection from '../../components/Settings/SettingsSection'
 import ThemeSelector from '../../components/Settings/ThemeSelector'
+import DataSettings from '../../components/Settings/DataSettings'
 import './Settings.css'
 
 function Settings() {
@@ -40,7 +41,9 @@ function Settings() {
           id="data"
           title="Data"
           description="Your data in Kreniter Mind."
-        />
+        >
+          <DataSettings />
+        </SettingsSection>
 
         <SettingsSection
           id="about"

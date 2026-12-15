@@ -6,16 +6,22 @@ const router = express.Router()
 
 router.get('/', async (req, res, next) => {
   try {
-    let calendarView = await CalendarView.findOne({
-      userId: req.user._id,
-    })
-
-    if (!calendarView) {
-      calendarView = await CalendarView.create({
-        userId: req.user._id,
-        view: 'month',
-      })
-    }
+    // One atomic upsert, so two requests at the same time (a fresh account,
+    // or right after the app data was deleted) cannot both try to create
+    // the row and fail on the unique userId index
+    const calendarView = await CalendarView.findOneAndUpdate(
+      { userId: req.user._id },
+      {
+        $setOnInsert: {
+          view: 'month',
+        },
+      },
+      {
+        returnDocument: 'after',
+        upsert: true,
+        setDefaultsOnInsert: true,
+      }
+    )
 
     res.json(calendarView)
   } catch (error) {
