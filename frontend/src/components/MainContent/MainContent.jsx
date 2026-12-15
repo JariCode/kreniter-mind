@@ -26,7 +26,7 @@ import {
   createConversation,
   sendMessage,
 } from '../../api/ai'
-import { useTimeTracker } from '../TimeTracker/TimeTracker'
+import { useTimeTracker } from '../TimeTracker/useTimeTracker'
 import { formatTimerTime } from '../../utils/formatTimerTime'
 import { TIMER_ACTION_TYPES } from '../../utils/timerActionTypes'
 import { COLUMN_ACTION_TYPES } from '../../utils/taskCategories'

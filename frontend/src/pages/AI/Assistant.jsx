@@ -17,7 +17,7 @@ import {
   generateSpeech,
   deleteConversation,
 } from '../../api/ai'
-import { useTimeTracker } from '../../components/TimeTracker/TimeTracker'
+import { useTimeTracker } from '../../components/TimeTracker/useTimeTracker'
 import { TIMER_ACTION_TYPES } from '../../utils/timerActionTypes'
 import { COLUMN_ACTION_TYPES } from '../../utils/taskCategories'
 import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'

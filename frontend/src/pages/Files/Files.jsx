@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getProjects } from '../../api/projects'
 import { getFilesView, saveFilesView } from '../../api/filesView'
 import {
@@ -75,7 +75,31 @@ function Files() {
   const handleDuplicateCancelRef = useRef(() => {})
 
   const currentFolder = folderStack[folderStack.length - 1] || null
+  const currentFolderId = currentFolder?._id || null
   const projectValue = selectedProjectId || NO_PROJECT
+
+  // A new function only when the project or the open folder changes, so
+  // the effect below loads the folder exactly when it did before
+  const loadCurrentFolder = useCallback(async () => {
+    try {
+      setLoading(true)
+      setError('')
+
+      const [folderData, fileData] = await Promise.all([
+        getFolders(projectValue, currentFolderId),
+        getFiles(projectValue, currentFolderId),
+      ])
+
+      setFolders(folderData)
+      setFiles(fileData)
+    } catch (error) {
+      setError(error.message || 'Failed to load files.')
+      setFolders([])
+      setFiles([])
+    } finally {
+      setLoading(false)
+    }
+  }, [projectValue, currentFolderId])
 
   useEffect(() => {
     loadProjects()
@@ -95,7 +119,7 @@ function Files() {
     }
 
     loadCurrentFolder()
-  }, [selectedProjectId, currentFolder?._id])
+  }, [selectedProjectId, loadCurrentFolder])
 
   useEffect(() => {
     return () => {
@@ -184,32 +208,6 @@ function Files() {
     }
   }
 
-  async function loadCurrentFolder() {
-    try {
-      setLoading(true)
-      setError('')
-
-      const [folderData, fileData] = await Promise.all([
-        getFolders(
-          projectValue,
-          currentFolder?._id || null
-        ),
-        getFiles(
-          projectValue,
-          currentFolder?._id || null
-        ),
-      ])
-
-      setFolders(folderData)
-      setFiles(fileData)
-    } catch (error) {
-      setError(error.message || 'Failed to load files.')
-      setFolders([])
-      setFiles([])
-    } finally {
-      setLoading(false)
-    }
-  }
 
   function handleProjectChange(event) {
     const value = event.target.value

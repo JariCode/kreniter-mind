@@ -81,6 +81,22 @@ function describeBlockingCounts(preview) {
     .join(', ')} and ${parts[parts.length - 1]}`
 }
 
+// Reads the data of the Projects page. Never throws: a failure is returned
+// as { error }.
+async function fetchProjectData() {
+  try {
+    const [projectsData, tasksData, timeEntriesData] = await Promise.all([
+      getProjects(),
+      getTasks(),
+      getTimeEntries(),
+    ])
+
+    return { ok: true, projectsData, tasksData, timeEntriesData }
+  } catch (error) {
+    return { ok: false, error }
+  }
+}
+
 function Projects() {
   const { refreshColumns } = useBoardColumns()
   const [projects, setProjects] = useState([])
@@ -105,29 +121,27 @@ function Projects() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  async function loadProjects() {
-    try {
-      setError('')
-
-      const [projectsData, tasksData, timeEntriesData] =
-        await Promise.all([
-          getProjects(),
-          getTasks(),
-          getTimeEntries(),
-        ])
-
-      setProjects(projectsData)
-      setTasks(tasksData)
-      setTimeEntries(timeEntriesData)
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setLoading(false)
+  function showProjectData(result) {
+    if (!result.ok) {
+      setError(result.error.message)
+    } else {
+      setProjects(result.projectsData)
+      setTasks(result.tasksData)
+      setTimeEntries(result.timeEntriesData)
     }
+
+    setLoading(false)
   }
 
+  async function loadProjects() {
+    setError('')
+    showProjectData(await fetchProjectData())
+  }
+
+  // The first load. The error is still empty then, so there is nothing to
+  // clear before loading.
   useEffect(() => {
-    loadProjects()
+    fetchProjectData().then(showProjectData)
   }, [])
 
   // Close the delete dialog on Escape, following the same condition as the overlay click.

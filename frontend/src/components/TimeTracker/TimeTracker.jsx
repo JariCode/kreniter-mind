@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -15,8 +13,7 @@ import {
   startActiveTimerAction,
   stopActiveTimerAction,
 } from '../../api/activeTimer'
-
-const TimeTrackerContext = createContext(null)
+import { TimeTrackerContext } from './timeTrackerContext'
 
 function getElapsedMs(timer, currentTime) {
   if (!timer) {
@@ -132,9 +129,11 @@ export function TimeTrackerProvider({ children }) {
     }
   }, [])
 
+  const timerStatus = timer?.status
+
   // Päivitetään käynnissä oleva timer kerran sekunnissa.
   useEffect(() => {
-    if (!timer || timer.status !== 'running') {
+    if (timerStatus !== 'running') {
       return
     }
 
@@ -145,7 +144,7 @@ export function TimeTrackerProvider({ children }) {
     return () => {
       window.clearInterval(interval)
     }
-  }, [timer?.status])
+  }, [timerStatus])
 
   const elapsedMs = getElapsedMs(timer, now)
 
@@ -551,16 +550,4 @@ export function TimeTrackerProvider({ children }) {
       {children}
     </TimeTrackerContext.Provider>
   )
-}
-
-export function useTimeTracker() {
-  const context = useContext(TimeTrackerContext)
-
-  if (!context) {
-    throw new Error(
-      'useTimeTracker must be used inside TimeTrackerProvider'
-    )
-  }
-
-  return context
 }

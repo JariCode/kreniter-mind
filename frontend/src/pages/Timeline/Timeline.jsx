@@ -11,6 +11,60 @@ import './Timeline.css'
 const DAY_WIDTH = 64
 const NO_PROJECT = 'no-project'
 
+// Reads the data of the Timeline and picks the project to show: the saved
+// one if it still exists, otherwise the first project. Never throws: a
+// failure is returned as { ok: false, error }.
+async function fetchTimelineData() {
+  try {
+    const [
+      tasksData,
+      projectsData,
+      timeEntriesData,
+      timelineData,
+    ] = await Promise.all([
+      getTasks(),
+      getProjects(),
+      getTimeEntries(),
+      getTimeline(),
+    ])
+
+    const savedProjectId =
+      timelineData?.selectedProjectId
+
+    const savedProjectExists =
+      projectsData.some(
+        (project) =>
+          String(project._id) ===
+          String(savedProjectId)
+      )
+
+    let selectedProjectId
+
+    if (
+      savedProjectId === NO_PROJECT ||
+      savedProjectId === null
+    ) {
+      selectedProjectId = NO_PROJECT
+    } else if (savedProjectId && savedProjectExists) {
+      selectedProjectId = String(savedProjectId)
+    } else if (projectsData.length > 0) {
+      selectedProjectId = String(projectsData[0]._id)
+    } else {
+      selectedProjectId = NO_PROJECT
+    }
+
+    return {
+      ok: true,
+      tasks: tasksData,
+      projects: projectsData,
+      timeEntries: timeEntriesData,
+      selectedProjectId,
+    }
+  } catch (error) {
+    return { ok: false, error }
+  }
+}
+
 function Timeline() {
   // A task's status is its board column: its row and bar show the
   // column's name and color. The status-* class (from the column's group)
@@ -35,63 +89,24 @@ function Timeline() {
     setCollapseStateProjectId,
   ] = useState(selectedProjectId)
 
-  async function loadData() {
-    try {
-      setError('')
-
-      const [
-        tasksData,
-        projectsData,
-        timeEntriesData,
-        timelineData,
-      ] = await Promise.all([
-        getTasks(),
-        getProjects(),
-        getTimeEntries(),
-        getTimeline(),
-      ])
-
-      setTasks(tasksData)
-      setProjects(projectsData)
-      setTimeEntries(timeEntriesData)
-
-      const savedProjectId =
-        timelineData?.selectedProjectId
-
-      const savedProjectExists =
-        projectsData.some(
-          (project) =>
-            String(project._id) ===
-            String(savedProjectId)
-        )
-
-      if (
-        savedProjectId === NO_PROJECT ||
-        savedProjectId === null
-      ) {
-        setSelectedProjectId(NO_PROJECT)
-      } else if (savedProjectId && savedProjectExists) {
-        setSelectedProjectId(
-          String(savedProjectId)
-        )
-      } else if (projectsData.length > 0) {
-        setSelectedProjectId(
-          String(projectsData[0]._id)
-        )
-      } else {
-        setSelectedProjectId(NO_PROJECT)
-      }
-
+  function showTimelineData(result) {
+    if (result.ok) {
+      setTasks(result.tasks)
+      setProjects(result.projects)
+      setTimeEntries(result.timeEntries)
+      setSelectedProjectId(result.selectedProjectId)
       setTimelineLoaded(true)
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setLoading(false)
+    } else {
+      setError(result.error.message)
     }
+
+    setLoading(false)
   }
 
+  // Loaded once when the view opens. The error is still empty then, so
+  // there is nothing to clear before loading.
   useEffect(() => {
-    loadData()
+    fetchTimelineData().then(showTimelineData)
   }, [])
 
   // Columns may have changed in another view since the app loaded them.
@@ -100,30 +115,6 @@ function Timeline() {
       setError(refreshError.message)
     })
   }, [refreshColumns])
-
-  useEffect(() => {
-    if (projects.length === 0) {
-      return
-    }
-
-    setSelectedProjectId((currentProjectId) => {
-      if (currentProjectId === NO_PROJECT) {
-        return NO_PROJECT
-      }
-
-      const projectExists = projects.some(
-        (project) =>
-          String(project._id) ===
-          String(currentProjectId)
-      )
-
-      if (currentProjectId && projectExists) {
-        return currentProjectId
-      }
-
-      return String(projects[0]._id)
-    })
-  }, [projects])
 
   useEffect(() => {
     if (!timelineLoaded || !selectedProjectId) {

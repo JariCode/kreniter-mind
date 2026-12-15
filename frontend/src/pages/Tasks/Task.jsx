@@ -12,7 +12,7 @@ import {
   saveTasksView,
 } from '../../api/tasksView'
 import { getTimeEntries } from '../../api/timeEntries'
-import { useTimeTracker } from '../../components/TimeTracker/TimeTracker'
+import { useTimeTracker } from '../../components/TimeTracker/useTimeTracker'
 import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
 import ColumnSettingsDialog from '../../components/BoardColumns/ColumnSettingsDialog'
 import ColumnDeleteDialog from '../../components/BoardColumns/ColumnDeleteDialog'
@@ -32,6 +32,76 @@ const COLUMN_DRAG_TYPE = 'application/x-kreniter-column'
 
 function hasDragType(event, type) {
   return Array.from(event.dataTransfer.types || []).includes(type)
+}
+
+// Reads the data of the Tasks page and picks the project to show. Never
+// throws: a failure is returned as { ok: false, error }.
+async function fetchTaskData() {
+  try {
+    const [
+      tasksData,
+      projectsData,
+      timeEntriesData,
+      tasksViewData,
+    ] = await Promise.all([
+      getTasks(),
+      getProjects(),
+      getTimeEntries(),
+      getTasksView(),
+    ])
+
+    const validProjectIds = new Set(
+      projectsData.map((project) =>
+        String(project._id)
+      )
+    )
+
+    const filteredTasks = tasksData.filter((task) => {
+      if (!task.projectId) {
+        return true
+      }
+
+      const taskProjectId =
+        typeof task.projectId === 'object'
+          ? task.projectId?._id
+          : task.projectId
+
+      return validProjectIds.has(
+        String(taskProjectId)
+      )
+    })
+
+    const savedProjectId =
+      tasksViewData?.selectedProjectId
+
+    const projectExists = projectsData.some(
+      (project) =>
+        String(project._id) ===
+        String(savedProjectId)
+    )
+
+    let selectedProjectId
+
+    if (savedProjectId === NO_PROJECT) {
+      selectedProjectId = NO_PROJECT
+    } else if (savedProjectId && projectExists) {
+      selectedProjectId = String(savedProjectId)
+    } else if (projectsData.length > 0) {
+      selectedProjectId = String(projectsData[0]._id)
+    } else {
+      selectedProjectId = NO_PROJECT
+    }
+
+    return {
+      ok: true,
+      tasks: filteredTasks,
+      projects: projectsData,
+      timeEntries: timeEntriesData,
+      selectedProjectId,
+    }
+  } catch (error) {
+    return { ok: false, error }
+  }
 }
 
 function Task() {
@@ -100,78 +170,29 @@ function Task() {
   const [columnSaving, setColumnSaving] = useState(false)
   const [columnNotice, setColumnNotice] = useState('')
 
-  async function loadData() {
-    try {
-      setError('')
-
-      const [
-        tasksData,
-        projectsData,
-        timeEntriesData,
-        tasksViewData,
-      ] = await Promise.all([
-        getTasks(),
-        getProjects(),
-        getTimeEntries(),
-        getTasksView(),
-      ])
-
-      const validProjectIds = new Set(
-        projectsData.map((project) =>
-          String(project._id)
-        )
-      )
-
-      const filteredTasks = tasksData.filter((task) => {
-        if (!task.projectId) {
-          return true
-        }
-
-        const taskProjectId =
-          typeof task.projectId === 'object'
-            ? task.projectId?._id
-            : task.projectId
-
-        return validProjectIds.has(
-          String(taskProjectId)
-        )
-      })
-
-      setTasks(filteredTasks)
-      setProjects(projectsData)
-      setTimeEntries(timeEntriesData)
-
-      const savedProjectId =
-        tasksViewData?.selectedProjectId
-
-      const projectExists = projectsData.some(
-        (project) =>
-          String(project._id) ===
-          String(savedProjectId)
-      )
-
-      if (savedProjectId === NO_PROJECT) {
-        setSelectedProjectId(NO_PROJECT)
-      } else if (savedProjectId && projectExists) {
-        setSelectedProjectId(String(savedProjectId))
-      } else if (projectsData.length > 0) {
-        setSelectedProjectId(
-          String(projectsData[0]._id)
-        )
-      } else {
-        setSelectedProjectId(NO_PROJECT)
-      }
-
+  function showTaskData(result) {
+    if (result.ok) {
+      setTasks(result.tasks)
+      setProjects(result.projects)
+      setTimeEntries(result.timeEntries)
+      setSelectedProjectId(result.selectedProjectId)
       setTasksViewLoaded(true)
-    } catch (error) {
-      setError(error.message)
-    } finally {
-      setLoading(false)
+    } else {
+      setError(result.error.message)
     }
+
+    setLoading(false)
   }
 
+  async function loadData() {
+    setError('')
+    showTaskData(await fetchTaskData())
+  }
+
+  // The first load. The error is still empty then, so there is nothing to
+  // clear before loading.
   useEffect(() => {
-    loadData()
+    fetchTaskData().then(showTaskData)
   }, [])
 
   // Columns are re-read whenever the Tasks view opens, since another view
