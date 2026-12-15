@@ -24,6 +24,15 @@ const openAIUrl =
 // Cap this so a confused model can't loop forever.
 const MAX_TOOL_ROUNDS = 8
 
+// Image model for both the /image route and the generate_image tool.
+// OPENAI_IMAGE_MODEL overrides it. gpt-image-2 shuts down on 10 Feb 2027;
+// OpenAI names gpt-image-2.6-flare (fast iteration) as a replacement.
+const DEFAULT_IMAGE_MODEL = 'gpt-image-2.6-flare'
+
+// How much the image model plans before rendering (low, medium, high).
+// The model's own default is high, which can be slow in a chat.
+const IMAGE_COMPLEXITY = 'medium'
+
 const generateImageTool = {
   type: 'function',
   name: 'generate_image',
@@ -445,10 +454,11 @@ router.post(
             body: JSON.stringify({
               model:
                 process.env.OPENAI_IMAGE_MODEL ||
-                'gpt-image-2',
+                DEFAULT_IMAGE_MODEL,
               prompt: prompt.trim(),
               size: '1024x1024',
               quality: 'medium',
+              complexity: IMAGE_COMPLEXITY,
             }),
           }
         )
@@ -789,10 +799,11 @@ When the user asks you to create, generate, draw, or make an image, decide yours
               body: JSON.stringify({
                 model:
                   process.env.OPENAI_IMAGE_MODEL ||
-                  'gpt-image-2',
+                  DEFAULT_IMAGE_MODEL,
                 prompt: imagePrompt.trim(),
                 size: '1024x1024',
                 quality: 'medium',
+                complexity: IMAGE_COMPLEXITY,
               }),
             }
           )
