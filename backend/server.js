@@ -72,7 +72,17 @@ app.use((req, res, next) => {
   next()
 })
 
-app.use(clerkMiddleware())
+// Allowed clock difference between Clerk and this server when verifying
+// session tokens (iat/nbf/exp). Clerk's default is 5000 ms, which is too
+// tight when the host clock drifts a few seconds behind.
+const DEFAULT_CLERK_CLOCK_SKEW_MS = 30000
+const parsedClockSkew = Number(process.env.CLERK_CLOCK_SKEW_MS)
+const clerkClockSkewInMs =
+  Number.isFinite(parsedClockSkew) && parsedClockSkew >= 0
+    ? parsedClockSkew
+    : DEFAULT_CLERK_CLOCK_SKEW_MS
+
+app.use(clerkMiddleware({ clockSkewInMs: clerkClockSkewInMs }))
 
 app.use(
   cors({
