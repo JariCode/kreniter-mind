@@ -3,7 +3,12 @@ const DEFAULT_THEME = 'dark'
 
 // What the AI Assistant may do. Each one is on by default, so a user who
 // has never changed them keeps the assistant as it was.
-const ASSISTANT_CAPABILITIES = ['calendar', 'timer', 'imageGeneration']
+const ASSISTANT_CAPABILITIES = [
+  'calendar',
+  'timer',
+  'imageGeneration',
+  'fileReading',
+]
 
 // The voices of the speech model (OpenAI Realtime API) the assistant can
 // read its answers aloud with

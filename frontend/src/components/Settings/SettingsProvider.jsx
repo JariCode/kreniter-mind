@@ -5,7 +5,12 @@ import { SettingsContext } from './settingsContext'
 
 // What the AI Assistant may do, as in the backend. Each is on unless the
 // user has turned it off.
-const ASSISTANT_CAPABILITIES = ['calendar', 'timer', 'imageGeneration']
+const ASSISTANT_CAPABILITIES = [
+  'calendar',
+  'timer',
+  'imageGeneration',
+  'fileReading',
+]
 
 const DEFAULT_ASSISTANT_VOICE = 'cedar'
 

@@ -60,6 +60,12 @@ export function generateImage(prompt) {
   })
 }
 
+// A file kept with a conversation message: an attachment or a generated
+// image
+export function downloadAttachment(attachmentId) {
+  return apiRequestBlob(`/ai-attachments/${attachmentId}/download`)
+}
+
 export function deleteConversation(conversationId) {
   return apiRequest(
     `/ai/conversations/${conversationId}`,

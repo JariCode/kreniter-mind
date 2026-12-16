@@ -20,6 +20,13 @@ const CAPABILITY_OPTIONS = [
     label: 'Generate images',
     description: 'Create images in the conversation.',
   },
+  {
+    capability: 'fileReading',
+    id: 'settings-ai-file-reading',
+    label: 'Read your files',
+    description:
+      'Read the contents of your files and of files attached in the conversation.',
+  },
 ]
 
 // What the AI Assistant may do. A feature that is turned off is not

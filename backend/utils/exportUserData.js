@@ -210,6 +210,79 @@ function planFilePaths(projects, folders, files) {
   return paths
 }
 
+const AI_ATTACHMENTS_FOLDER = 'ai-attachments'
+const UNKNOWN_CONVERSATION_FOLDER = 'Unknown conversation'
+
+// Where each AI attachment goes in the zip:
+// ai-attachments/<conversation title>/<name>. Two conversations with the
+// same title get their own folders ("Title", "Title (2)").
+function planAiAttachmentPaths(conversations, attachments) {
+  const reserve = createPathReserver()
+
+  const conversationFolders = new Map()
+
+  for (const conversation of conversations) {
+    conversationFolders.set(
+      String(conversation._id),
+      reserve(AI_ATTACHMENTS_FOLDER, toSafeSegment(conversation.title), {
+        isFolder: true,
+      })
+    )
+  }
+
+  let unknownFolder = null
+  const paths = new Map()
+
+  for (const attachment of attachments) {
+    let folderPath = conversationFolders.get(
+      String(attachment.conversationId)
+    )
+
+    if (!folderPath) {
+      unknownFolder =
+        unknownFolder ||
+        reserve(AI_ATTACHMENTS_FOLDER, UNKNOWN_CONVERSATION_FOLDER, {
+          isFolder: true,
+        })
+      folderPath = unknownFolder
+    }
+
+    const zipPath = reserve(folderPath, toSafeSegment(attachment.name))
+
+    assertSafeZipPath(zipPath)
+    paths.set(String(attachment._id), zipPath)
+  }
+
+  return paths
+}
+
+// The zip path plan of every USER_DATA_MODELS entry with GridFS contents,
+// by entry key. Each takes every entry's documents by key and returns a Map
+// of document id -> zip path.
+const CONTENT_PATH_PLANS = {
+  files: (documentsByKey) =>
+    planFilePaths(
+      documentsByKey.projects || [],
+      documentsByKey.folders || [],
+      documentsByKey.files || []
+    ),
+  aiAttachments: (documentsByKey) =>
+    planAiAttachmentPaths(
+      documentsByKey.aiConversations || [],
+      documentsByKey.aiAttachments || []
+    ),
+}
+
+// Checked when the backend loads, so an entry with GridFS contents can never
+// be added without deciding where its contents go in the download
+for (const entry of USER_DATA_MODELS) {
+  if (entry.gridFs && !CONTENT_PATH_PLANS[entry.key]) {
+    throw new Error(
+      `USER_DATA_MODELS entry ${entry.key} has GridFS contents but no path plan in CONTENT_PATH_PLANS (backend/utils/exportUserData.js)`
+    )
+  }
+}
+
 function getBucket(bucketName) {
   const db = mongoose.connection.db
 
@@ -246,12 +319,6 @@ async function prepareExport(userId) {
   const account = accountDocument ? accountDocument.toObject() : null
   const documentsByKey = await readAllUserData(userId)
 
-  const filePaths = planFilePaths(
-    documentsByKey.projects || [],
-    documentsByKey.folders || [],
-    documentsByKey.files || []
-  )
-
   const contents = []
   const data = {}
 
@@ -261,8 +328,11 @@ async function prepareExport(userId) {
     }
 
     let storedContents = new Map()
+    let contentPaths = new Map()
 
     if (entry.gridFs) {
+      contentPaths = CONTENT_PATH_PLANS[entry.key](documentsByKey)
+
       storedContents = await findGridFsContents(
         entry.gridFs.bucketName,
         documentsByKey[entry.key].map(
@@ -277,7 +347,7 @@ async function prepareExport(userId) {
       if (entry.gridFs) {
         const contentId = document[entry.gridFs.idField]
         const length = storedContents.get(String(contentId))
-        const zipPath = filePaths.get(String(document._id))
+        const zipPath = contentPaths.get(String(document._id))
 
         delete exported[entry.gridFs.idField]
 
@@ -442,4 +512,5 @@ module.exports = {
   // For tests
   toSafeSegment,
   planFilePaths,
+  planAiAttachmentPaths,
 }

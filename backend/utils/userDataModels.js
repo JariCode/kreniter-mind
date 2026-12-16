@@ -14,6 +14,7 @@ const CalendarEvent = require('../models/CalendarEvent')
 const AIConversation = require('../models/AIConversation')
 const AIMessage = require('../models/AIMessage')
 const AIPendingAction = require('../models/AIPendingAction')
+const AIAttachment = require('../models/AIAttachment')
 const DashboardLayout = require('../models/DashboardLayout')
 const TasksView = require('../models/TasksView')
 const TimeView = require('../models/TimeView')
@@ -39,7 +40,9 @@ const NotificationRecord = require('../models/NotificationRecord')
 //            { via: 'conversationId', parent: 'aiConversations' } --
 //            through a parent entry's documents; such documents are
 //            nested under their parent in the download
-//   gridFs   { bucketName, idField } when a document has content in GridFS
+//   gridFs   { bucketName, idField } when a document has content in GridFS;
+//            such an entry must be owned directly by userId, and
+//            exportUserData.js needs a path plan for it (CONTENT_PATH_PLANS)
 //   selectedProject
 //            the field holding a view's selected project; deleting that
 //            project sets it back to null (deleteActions.js). Stored as a
@@ -73,6 +76,14 @@ const USER_DATA_MODELS = [
     owner: { via: 'conversationId', parent: 'aiConversations' },
   },
   { key: 'aiPendingActions', label: 'AI actions', kind: 'content', model: AIPendingAction, owner: { field: 'userId' } },
+  {
+    key: 'aiAttachments',
+    label: 'AI attachments',
+    kind: 'content',
+    model: AIAttachment,
+    owner: { field: 'userId' },
+    gridFs: { bucketName: 'aiAttachments', idField: 'gridFsId' },
+  },
   // Made by the app, but they repeat the titles of the user's tasks and
   // events, so they are listed with the content in the delete confirmation
   { key: 'notifications', label: 'Notifications', kind: 'content', model: NotificationRecord, owner: { field: 'userId' } },
@@ -205,6 +216,14 @@ function findUserDataModelProblems() {
     } else if (!entry.model.schema.path(entry.owner.field)) {
       problems.push(
         `Model ${entry.model.modelName} has no ${entry.owner.field} field`
+      )
+    }
+
+    // The download and the delete only find GridFS contents of entries
+    // owned directly by userId
+    if (entry.gridFs && !entry.owner.field) {
+      problems.push(
+        `USER_DATA_MODELS entry ${entry.key} has GridFS contents but is not owned directly by userId`
       )
     }
 

@@ -17,6 +17,7 @@ const CAPABILITY_TOOLS = {
     'stop_timer',
   ],
   imageGeneration: ['generate_image'],
+  fileReading: ['read_file'],
 }
 
 // Shown to the user and given to the model when a turned off feature is
@@ -25,6 +26,7 @@ const CAPABILITY_OFF_MESSAGES = {
   calendar: 'Calendar use is turned off in Settings.',
   timer: 'Timer control is turned off in Settings.',
   imageGeneration: 'Image generation is turned off in Settings.',
+  fileReading: 'Reading files is turned off in Settings.',
 }
 
 // How the features are named in the model's instructions
@@ -32,6 +34,7 @@ const CAPABILITY_DESCRIPTIONS = {
   calendar: 'using the calendar (reading events and proposing changes)',
   timer: 'controlling the timer (checking, starting, pausing, resuming or stopping it)',
   imageGeneration: 'generating images',
+  fileReading: "reading the contents of the user's files and of files attached in the conversation",
 }
 
 const TOOL_CAPABILITY = new Map(

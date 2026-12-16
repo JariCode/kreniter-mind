@@ -720,6 +720,74 @@
   box-shadow: 0 0 20px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength)));
 }
 
+/* The user's message with the files kept with it, on the right */
+.assistant-message-user-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 85%;
+  min-width: 0;
+}
+
+.assistant-message-user-body .assistant-message-content {
+  max-width: 100%;
+}
+
+.assistant-attachment-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(360px, 100%);
+  min-width: 0;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--color-accent-rgb), calc(0.25 * var(--accent-strength)));
+  border-radius: 6px;
+  background: rgba(var(--color-accent-rgb), calc(0.06 * var(--accent-strength)));
+}
+
+.assistant-message-user-body .assistant-attachment-file,
+.assistant-message-user-body .assistant-image {
+  margin-top: 0;
+}
+
+.assistant-message-user-body .assistant-image {
+  align-items: flex-end;
+}
+
+.assistant-attachment-file-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.assistant-attachment-file-size {
+  color: var(--color-muted);
+  font-size: 0.64rem;
+}
+
+.assistant-attachment-file .assistant-download-button {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 6px 10px;
+}
+
+.assistant-attachment-file .assistant-download-button:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.assistant-attachment-loading,
+.assistant-attachment-error {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+}
+
+.assistant-attachment-error {
+  color: rgb(var(--color-danger-rgb));
+}
+
 .assistant-file-input {
   display: none;
 }
@@ -934,6 +1002,9 @@
     max-width: 86%;
   }
   .assistant-message-body {
+    max-width: 86%;
+  }
+  .assistant-message-user-body {
     max-width: 86%;
   }
   .assistant-image {
