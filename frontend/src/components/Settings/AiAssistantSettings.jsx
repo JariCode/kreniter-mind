@@ -25,7 +25,7 @@ const CAPABILITY_OPTIONS = [
     id: 'settings-ai-file-reading',
     label: 'Read your files',
     description:
-      'Read the contents of your files and of files attached in the conversation.',
+      'Let the assistant read your Files and files attached earlier in the conversation. Files you attach to a message are always sent with it.',
   },
 ]
 
