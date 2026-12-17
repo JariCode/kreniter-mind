@@ -60,6 +60,36 @@ const aiImageLimiter = rateLimit({
   },
 })
 
+// Coding AI messages: each one may clone a repository and run several
+// model rounds, so a lower limit than the other AI routes. Comes on top
+// of aiLimiter.
+
+const codingAiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: limitFromEnv('RATE_LIMIT_CODING_AI_MAX', 30),
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: userOrIpKeyGenerator,
+  message: {
+    error: 'Too many requests. Please try again later.',
+  },
+})
+
+// The Coding AI page's file browser: no AI, but a request may clone a
+// repository, so a limit of its own instead of only the general one.
+// Comes on top of apiLimiter.
+
+const codingRepoLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: limitFromEnv('RATE_LIMIT_CODING_REPO_MAX', 300),
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: userOrIpKeyGenerator,
+  message: {
+    error: 'Too many requests. Please try again later.',
+  },
+})
+
 // Data download and app data deletion: heavy and rarely needed, so a much
 // lower limit than the other routes. Comes on top of apiLimiter.
 
@@ -92,6 +122,8 @@ module.exports = {
   apiLimiter,
   aiLimiter,
   aiImageLimiter,
+  codingAiLimiter,
+  codingRepoLimiter,
   dataLimiter,
   webhookLimiter,
 }

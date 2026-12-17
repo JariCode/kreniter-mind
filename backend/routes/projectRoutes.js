@@ -230,6 +230,7 @@ router.get('/:id/delete-preview', async (req, res, next) => {
       folderCount: preview.folderCount,
       fileCount: preview.fileCount,
       trackedMinutes: preview.trackedMinutes,
+      codingConversationCount: preview.codingConversationCount,
       isEmpty: preview.isEmpty,
     })
   } catch (error) {
@@ -239,8 +240,8 @@ router.get('/:id/delete-preview', async (req, res, next) => {
 
 // Delete project, without leaving orphan rows. Refuses (409) if the
 // project still has tasks, notes, folders or files -- those must be
-// removed first, so nothing is ever cascade-deleted. Otherwise deletes
-// the project along with any TimeEntries still pointing at it, and
+// removed first. Otherwise deletes the project along with any TimeEntries
+// still pointing at it and its Coding AI conversations, and
 // resets any saved view that had this project selected.
 router.delete('/:id', async (req, res, next) => {
   try {

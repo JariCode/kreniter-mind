@@ -24,6 +24,10 @@ Kreniter Mind runs as a web application and is designed to become a Windows desk
   - chat with saved conversations and project context
   - creates, updates and deletes tasks, notes, projects and calendar events, always only after the user confirms the action
   - voice input, text-to-speech, image generation and file attachments
+- **Coding AI**
+  - answers questions about the code of a project's public GitHub repository, finds bugs, explains the structure and suggests fixes as diffs
+  - read-only: it never writes to the repository and never runs code, tests or builds; the user makes the changes
+  - the repository is cloned to the server (shallow, without files over 1 MB) and read with tools, never sent to the model whole
 
 ## Tech stack
 
@@ -52,6 +56,7 @@ kreniter-mind/
 │       └── main.jsx
 └── backend/
     ├── ai/                AI Assistant tools
+    ├── coding/            Coding AI: repository clones and read-only tools
     ├── middleware/        authentication, rate limits, input sanitizing
     ├── models/            Mongoose models
     ├── routes/            API routes
@@ -67,6 +72,7 @@ kreniter-mind/
 - MongoDB Atlas database
 - Clerk application
 - OpenAI API key
+- git on the backend server (for Coding AI)
 
 ### Backend
 
@@ -103,6 +109,10 @@ Create a `.env` file in both `backend` and `frontend`. The `.env` files are not 
 | `OPENAI_API_KEY` | OpenAI API key |
 | `OPENAI_MODEL` | Optional, overrides the default chat model |
 | `OPENAI_IMAGE_MODEL` | Optional, overrides the default image model |
+| `OPENAI_CODING_MODEL` | Optional, the Coding AI model; defaults to `OPENAI_MODEL` |
+| `CODING_AI_MAX_REPO_MB` | Optional, the largest repository clone Coding AI reads, in MB; defaults to 150 |
+| `RATE_LIMIT_CODING_AI_MAX` | Optional, Coding AI questions per user in 15 minutes; defaults to 30 |
+| `RATE_LIMIT_CODING_REPO_MAX` | Optional, Coding AI file browser requests (tree, file, search) per user in 15 minutes; defaults to 300 |
 | `ALLOWED_ORIGINS` | Comma-separated list of allowed frontend origins (CORS) |
 | `PORT` | Optional, defaults to 5000 |
 
@@ -128,6 +138,7 @@ Security headers (Content-Security-Policy and others) are set in `vite.config.js
 - Every API route except `/api/health` requires authentication.
 - Every database query is scoped to the signed-in user, and references to other data are checked for ownership.
 - The AI Assistant never changes data without the user's confirmation.
+- Coding AI only reads public GitHub repositories. Git runs without a shell, hooks, credentials, submodules or LFS, and without network access after the clone; repository content is treated as data, never as instructions.
 - Deleting the account removes all of the user's data through a Clerk webhook.
 - Helmet, a CORS allowlist, per-user rate limits and NoSQL injection protection are used in the backend.
 - API keys are kept only in the backend environment variables.
@@ -139,5 +150,4 @@ The application is tested with an automated Robot Framework test suite covering 
 ## Roadmap
 
 - More settings (notifications, AI, data)
-- Coding AI for working with project repositories
 - Electron desktop application

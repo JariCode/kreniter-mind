@@ -15,6 +15,9 @@ const AIConversation = require('../models/AIConversation')
 const AIMessage = require('../models/AIMessage')
 const AIPendingAction = require('../models/AIPendingAction')
 const AIAttachment = require('../models/AIAttachment')
+const CodingConversation = require('../models/CodingConversation')
+const CodingMessage = require('../models/CodingMessage')
+const CodingAttachment = require('../models/CodingAttachment')
 const DashboardLayout = require('../models/DashboardLayout')
 const TasksView = require('../models/TasksView')
 const TimeView = require('../models/TimeView')
@@ -83,6 +86,22 @@ const USER_DATA_MODELS = [
     model: AIAttachment,
     owner: { field: 'userId' },
     gridFs: { bucketName: 'aiAttachments', idField: 'gridFsId' },
+  },
+  { key: 'codingConversations', label: 'Coding AI conversations', kind: 'content', model: CodingConversation, owner: { field: 'userId' } },
+  {
+    key: 'codingMessages',
+    label: 'Coding AI messages',
+    kind: 'content',
+    model: CodingMessage,
+    owner: { via: 'conversationId', parent: 'codingConversations' },
+  },
+  {
+    key: 'codingAttachments',
+    label: 'Coding AI attachments',
+    kind: 'content',
+    model: CodingAttachment,
+    owner: { field: 'userId' },
+    gridFs: { bucketName: 'codingAttachments', idField: 'gridFsId' },
   },
   // Made by the app, but they repeat the titles of the user's tasks and
   // events, so they are listed with the content in the delete confirmation

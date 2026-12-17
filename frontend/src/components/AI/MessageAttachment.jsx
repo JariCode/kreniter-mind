@@ -37,14 +37,14 @@ function saveBlob(blob, name) {
 // An image kept with a message. The download route needs the sign-in
 // token, so the image is fetched as a blob and shown through an object URL,
 // which lives only in memory and is released when the image goes away.
-function AttachmentImage({ attachment }) {
+function AttachmentImage({ attachment, download }) {
   const [state, setState] = useState({ url: null, failed: false })
 
   useEffect(() => {
     let cancelled = false
     let objectUrl = null
 
-    downloadAttachment(attachment._id)
+    download(attachment._id)
       .then((blob) => {
         if (cancelled) {
           return
@@ -66,7 +66,7 @@ function AttachmentImage({ attachment }) {
         URL.revokeObjectURL(objectUrl)
       }
     }
-  }, [attachment._id])
+  }, [attachment._id, download])
 
   const alt =
     attachment.kind === 'generated_image'
@@ -108,7 +108,7 @@ function AttachmentImage({ attachment }) {
 
 // Any other file kept with a message: its name and size, and a button that
 // downloads it
-function AttachmentFile({ attachment }) {
+function AttachmentFile({ attachment, download }) {
   const [downloading, setDownloading] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -117,7 +117,7 @@ function AttachmentFile({ attachment }) {
       setDownloading(true)
       setFailed(false)
 
-      const blob = await downloadAttachment(attachment._id)
+      const blob = await download(attachment._id)
 
       saveBlob(blob, attachment.name)
     } catch {
@@ -165,12 +165,14 @@ function AttachmentFile({ attachment }) {
   )
 }
 
-function MessageAttachment({ attachment }) {
+// download: fetches an attachment's content as a Blob; the AI Assistant's
+// by default (Coding AI passes its own)
+function MessageAttachment({ attachment, download = downloadAttachment }) {
   if (IMAGE_MIME_TYPES.includes(attachment.mimeType)) {
-    return <AttachmentImage attachment={attachment} />
+    return <AttachmentImage attachment={attachment} download={download} />
   }
 
-  return <AttachmentFile attachment={attachment} />
+  return <AttachmentFile attachment={attachment} download={download} />
 }
 
 export default MessageAttachment

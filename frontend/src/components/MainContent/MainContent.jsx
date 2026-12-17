@@ -20,6 +20,7 @@ import Time from '../../pages/Time/Time'
 import Calendar from '../../pages/Calendar/Calendar'
 import Files from '../../pages/Files/Files'
 import Assistant from '../../pages/AI/Assistant'
+import CodingAI from '../../pages/CodingAI/CodingAI'
 import Reports from '../../pages/Reports/Reports'
 import Settings from '../../pages/Settings/Settings'
 import {
@@ -387,6 +388,10 @@ function MainContent({
 
   if (activeView === 'ai-assistant') {
     return <Assistant />
+  }
+
+  if (activeView === 'coding-ai') {
+    return <CodingAI />
   }
 
   if (activeView === 'settings') {

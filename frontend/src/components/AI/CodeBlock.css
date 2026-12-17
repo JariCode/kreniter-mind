@@ -1,0 +1,146 @@
+.code-block {
+  margin: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: rgba(var(--color-overlay-rgb), 0.05);
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 6px 4px 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: rgba(var(--color-overlay-rgb), 0.04);
+}
+
+.code-block-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.code-block-language {
+  flex-shrink: 0;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.code-block-file {
+  overflow: hidden;
+  min-width: 0;
+  color: var(--color-text-soft);
+  font-family: var(--font-code);
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-block-file-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-repository);
+  cursor: pointer;
+}
+
+.code-block-file-link:hover {
+  text-decoration: underline;
+}
+
+.code-block-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.code-block-button {
+  padding: 3px 9px;
+  border: 1px solid var(--color-border-control);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.code-block-button:hover:not(:disabled) {
+  border-color: var(--color-accent-line);
+  color: var(--color-accent-text);
+}
+
+.code-block-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.code-block-patch-status {
+  padding: 5px 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.75rem;
+}
+
+.code-block-patch-status.is-ok {
+  background: rgba(var(--color-success-rgb), 0.12);
+  color: var(--color-success);
+}
+
+.code-block-patch-status.is-failed {
+  background: rgba(var(--color-danger-rgb), 0.1);
+  color: var(--color-danger-text);
+}
+
+.assistant-message-content .code-block pre {
+  margin: 0;
+  padding: 10px 0;
+  border-radius: 0;
+  background: none;
+}
+
+.assistant-message-content .code-block pre code {
+  display: block;
+  min-width: max-content;
+  padding: 0 12px;
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+
+.code-block-diff pre code,
+.assistant-message-content .code-block pre code.code-highlighted {
+  padding: 0;
+}
+
+.code-block pre code {
+  font-family: var(--font-code);
+}
+
+.code-block-line {
+  display: block;
+  padding: 0 12px;
+  white-space: pre;
+}
+
+.code-block-line-added {
+  background: rgba(var(--color-success-rgb), 0.14);
+  color: var(--color-success);
+}
+
+.code-block-line-removed {
+  background: rgba(var(--color-danger-rgb), 0.12);
+  color: var(--color-danger-text);
+}
+
+.code-block-line-hunk {
+  color: var(--color-accent);
+}
+
+.code-block-line-meta {
+  color: var(--color-muted);
+  font-weight: 600;
+}

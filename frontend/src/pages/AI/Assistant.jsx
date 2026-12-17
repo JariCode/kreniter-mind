@@ -22,6 +22,7 @@ import { useTimeTracker } from '../../components/TimeTracker/useTimeTracker'
 import { TIMER_ACTION_TYPES } from '../../utils/timerActionTypes'
 import { COLUMN_ACTION_TYPES } from '../../utils/taskCategories'
 import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
+import useStickToBottom from '../../components/AI/useStickToBottom'
 import './Assistant.css'
 
 // A message sent with only a file is saved as "[File: name]"; its
@@ -100,7 +101,11 @@ function Assistant() {
     }
 
     container.scrollTop = container.scrollHeight
+    // Content that loads later (images, highlighted code) keeps it there
+    isNearBottomRef.current = true
   }, [messages])
+
+  useStickToBottom(messagesContainerRef, isNearBottomRef)
 
   // Scrolls to the bottom smoothly when a new message-like event happens
   // (the user's own message, an assistant reply, an action-confirmation
@@ -130,21 +135,6 @@ function Assistant() {
       })
     }
   }, [messages, sending])
-
-  function handleMessagesScroll() {
-    const container = messagesContainerRef.current
-
-    if (!container) {
-      return
-    }
-
-    const distanceFromBottom =
-      container.scrollHeight -
-      container.scrollTop -
-      container.clientHeight
-
-    isNearBottomRef.current = distanceFromBottom <= 120
-  }
 
   // Keep the message input focused on page load, when a send or transcription
   // finishes, and when the active conversation changes. Only on pointer
@@ -838,7 +828,6 @@ function Assistant() {
           <div
             className="assistant-messages"
             ref={messagesContainerRef}
-            onScroll={handleMessagesScroll}
           >
             {messagesLoading ? (
               <div className="assistant-loading">

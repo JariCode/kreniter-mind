@@ -1,0 +1,69 @@
+/* Syntax colors for highlighted code (highlight.js class names, made by
+   lowlight). Every color comes from the --color-syntax-* tokens in
+   index.css, so both themes keep readable contrast. */
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-keyword,
+:is(.code-highlighted, .coding-viewer-code) .hljs-selector-tag,
+:is(.code-highlighted, .coding-viewer-code) .hljs-literal,
+:is(.code-highlighted, .coding-viewer-code) .hljs-doctag {
+  color: var(--color-syntax-keyword);
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-string,
+:is(.code-highlighted, .coding-viewer-code) .hljs-regexp,
+:is(.code-highlighted, .coding-viewer-code) .hljs-addition,
+:is(.code-highlighted, .coding-viewer-code) .hljs-template-tag {
+  color: var(--color-syntax-string);
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-number,
+:is(.code-highlighted, .coding-viewer-code) .hljs-symbol,
+:is(.code-highlighted, .coding-viewer-code) .hljs-bullet {
+  color: var(--color-syntax-number);
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-comment,
+:is(.code-highlighted, .coding-viewer-code) .hljs-quote {
+  color: var(--color-syntax-comment);
+  font-style: italic;
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-title,
+:is(.code-highlighted, .coding-viewer-code) .hljs-section {
+  color: var(--color-syntax-function);
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-type,
+:is(.code-highlighted, .coding-viewer-code) .hljs-built_in,
+:is(.code-highlighted, .coding-viewer-code) .hljs-title.class_,
+:is(.code-highlighted, .coding-viewer-code) .hljs-selector-class {
+  color: var(--color-syntax-type);
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-attr,
+:is(.code-highlighted, .coding-viewer-code) .hljs-attribute,
+:is(.code-highlighted, .coding-viewer-code) .hljs-property,
+:is(.code-highlighted, .coding-viewer-code) .hljs-selector-id {
+  color: var(--color-syntax-attr);
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-tag,
+:is(.code-highlighted, .coding-viewer-code) .hljs-name,
+:is(.code-highlighted, .coding-viewer-code) .hljs-deletion {
+  color: var(--color-syntax-tag);
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-meta,
+:is(.code-highlighted, .coding-viewer-code) .hljs-subst,
+:is(.code-highlighted, .coding-viewer-code) .hljs-template-variable,
+:is(.code-highlighted, .coding-viewer-code) .hljs-variable {
+  color: var(--color-syntax-meta);
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-emphasis {
+  font-style: italic;
+}
+
+:is(.code-highlighted, .coding-viewer-code) .hljs-strong {
+  font-weight: 700;
+}

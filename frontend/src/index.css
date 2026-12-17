@@ -142,6 +142,24 @@
   --color-note-high: #ff5050;
   --color-status-todo: #7f8b98;
 
+  /* Code (Coding AI): the code font, the viewer and syntax colors. Every
+     syntax color keeps at least 4.5:1 against the code background. */
+  --font-code: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+  --color-code-background: #080d13;
+  --color-code-text: #d6dde6;
+  --color-code-gutter: #7d8b9b;
+  --color-code-selection-rgb: 22, 136, 255;
+  --color-syntax-keyword: #c792ea;
+  --color-syntax-string: #a5d6a7;
+  --color-syntax-number: #f5b97a;
+  --color-syntax-comment: #8796a8;
+  --color-syntax-function: #82aaff;
+  --color-syntax-type: #7fdbca;
+  --color-syntax-attr: #ffcb6b;
+  --color-syntax-meta: #9fb4c9;
+  --color-syntax-tag: #f78c8c;
+
   /* Landing page, always shown in the dark theme */
   --color-landing-background: #05070b;
   --color-landing-title: #edf3fa;
@@ -270,6 +288,21 @@
     --color-note-medium: #6d3908;
     --color-note-high: #921a11;
     --color-status-todo: #5c6976;
+
+    /* Code (Coding AI) */
+    --color-code-background: #f2f7ff;
+    --color-code-text: #1b2330;
+    --color-code-gutter: #45536a;
+    --color-code-selection-rgb: 0, 102, 224;
+    --color-syntax-keyword: #6a2a9e;
+    --color-syntax-string: #1a5e2a;
+    --color-syntax-number: #7d4100;
+    --color-syntax-comment: #45536a;
+    --color-syntax-function: #0a4799;
+    --color-syntax-type: #005a61;
+    --color-syntax-attr: #6e4200;
+    --color-syntax-meta: #34495f;
+    --color-syntax-tag: #93141a;
   }
 
   /* A faint blue glow from the top left and bottom right of the window */

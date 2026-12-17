@@ -639,6 +639,23 @@ function Projects() {
                       )} of tracked time. It will be deleted.`}
                     </p>
                   )}
+
+                {deletePreview &&
+                  deletePreview.codingConversationCount > 0 && (
+                    <p id="project-delete-coding-conversations">
+                      {`This project has ${
+                        deletePreview.codingConversationCount
+                      } Coding AI conversation${
+                        deletePreview.codingConversationCount === 1
+                          ? ''
+                          : 's'
+                      }. ${
+                        deletePreview.codingConversationCount === 1
+                          ? 'It'
+                          : 'They'
+                      } will be deleted.`}
+                    </p>
+                  )}
               </>
             )}
 

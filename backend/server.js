@@ -6,7 +6,12 @@ const helmet = require('helmet')
 const { clerkMiddleware } = require('@clerk/express')
 
 const connectDatabase = require('./utils/database')
-const { apiLimiter, aiLimiter, webhookLimiter } = require('./middleware/rateLimiter')
+const {
+  apiLimiter,
+  aiLimiter,
+  codingRepoLimiter,
+  webhookLimiter,
+} = require('./middleware/rateLimiter')
 const authMiddleware = require('./middleware/authMiddleware')
 const sanitize = require('./middleware/sanitize')
 const { findUserDataModelProblems } = require('./utils/userDataModels')
@@ -28,6 +33,10 @@ const calendarViewRoutes = require('./routes/calendarViewRoutes')
 const dataRoutes = require('./routes/dataRoutes')
 const aiRoutes = require('./routes/aiRoutes')
 const aiAttachmentRoutes = require('./routes/aiAttachmentRoutes')
+const codingAiRoutes = require('./routes/codingAiRoutes')
+const codingRepoRoutes = require('./routes/codingRepoRoutes')
+const codingAttachmentRoutes = require('./routes/codingAttachmentRoutes')
+const { resetRepositoryCache } = require('./coding/gitRepositoryCache')
 const folderRoutes = require('./routes/folderRoutes')
 const fileRoutes = require('./routes/fileRoutes')
 const reportsViewRoutes = require('./routes/reportsViewRoutes')
@@ -125,6 +134,15 @@ app.use(
   })
 )
 
+// Coding AI questions carry up to three attachments (screenshots up to 5 MB
+// each, text up to 1 MB), base64 encoded
+app.use(
+  '/api/coding-ai',
+  express.json({
+    limit: '21mb',
+  })
+)
+
 // Request body limits
 app.use(
   express.json({
@@ -172,6 +190,12 @@ app.use('/api/ai', aiLimiter, authMiddleware, aiRoutes)
 // Not under /api/ai: opening a conversation loads its attachments, which
 // must not count against the AI rate limit (see aiAttachmentRoutes.js)
 app.use('/api/ai-attachments', authMiddleware, aiAttachmentRoutes)
+// Same AI rate limit as /api/ai; sending a message has its own lower limit
+// on top (codingAiRoutes.js)
+app.use('/api/coding-ai', aiLimiter, authMiddleware, codingAiRoutes)
+// The Coding AI page's file browser: no AI, so not under the AI limit
+app.use('/api/coding-repo', codingRepoLimiter, authMiddleware, codingRepoRoutes)
+app.use('/api/coding-ai-attachments', authMiddleware, codingAttachmentRoutes)
 app.use('/api/folders', authMiddleware, folderRoutes)
 app.use('/api/files', authMiddleware, fileRoutes)
 app.use('/api/reports-view', authMiddleware, reportsViewRoutes)
@@ -257,6 +281,14 @@ async function startServer() {
   }
 
   await connectDatabase()
+
+  // Coding AI's repository clones from an earlier run (or a half-made
+  // one) are removed; the cache starts empty
+  try {
+    await resetRepositoryCache()
+  } catch (error) {
+    console.error('Coding AI cache could not be reset:', error.code)
+  }
 
   app.listen(PORT, () => {
     console.log(`Kreniter Mind backend running on port ${PORT}`)

@@ -211,12 +211,18 @@ function planFilePaths(projects, folders, files) {
 }
 
 const AI_ATTACHMENTS_FOLDER = 'ai-attachments'
+const CODING_ATTACHMENTS_FOLDER = 'coding-ai-attachments'
 const UNKNOWN_CONVERSATION_FOLDER = 'Unknown conversation'
 
-// Where each AI attachment goes in the zip:
-// ai-attachments/<conversation title>/<name>. Two conversations with the
-// same title get their own folders ("Title", "Title (2)").
-function planAiAttachmentPaths(conversations, attachments) {
+// Where each attachment of an AI conversation goes in the zip:
+// <rootFolder>/<conversation title>/<name>, e.g.
+// ai-attachments/<title>/<name>. Two conversations with the same title get
+// their own folders ("Title", "Title (2)").
+function planConversationAttachmentPaths(
+  rootFolder,
+  conversations,
+  attachments
+) {
   const reserve = createPathReserver()
 
   const conversationFolders = new Map()
@@ -224,7 +230,7 @@ function planAiAttachmentPaths(conversations, attachments) {
   for (const conversation of conversations) {
     conversationFolders.set(
       String(conversation._id),
-      reserve(AI_ATTACHMENTS_FOLDER, toSafeSegment(conversation.title), {
+      reserve(rootFolder, toSafeSegment(conversation.title), {
         isFolder: true,
       })
     )
@@ -241,7 +247,7 @@ function planAiAttachmentPaths(conversations, attachments) {
     if (!folderPath) {
       unknownFolder =
         unknownFolder ||
-        reserve(AI_ATTACHMENTS_FOLDER, UNKNOWN_CONVERSATION_FOLDER, {
+        reserve(rootFolder, UNKNOWN_CONVERSATION_FOLDER, {
           isFolder: true,
         })
       folderPath = unknownFolder
@@ -267,9 +273,16 @@ const CONTENT_PATH_PLANS = {
       documentsByKey.files || []
     ),
   aiAttachments: (documentsByKey) =>
-    planAiAttachmentPaths(
+    planConversationAttachmentPaths(
+      AI_ATTACHMENTS_FOLDER,
       documentsByKey.aiConversations || [],
       documentsByKey.aiAttachments || []
+    ),
+  codingAttachments: (documentsByKey) =>
+    planConversationAttachmentPaths(
+      CODING_ATTACHMENTS_FOLDER,
+      documentsByKey.codingConversations || [],
+      documentsByKey.codingAttachments || []
     ),
 }
 
@@ -512,5 +525,11 @@ module.exports = {
   // For tests
   toSafeSegment,
   planFilePaths,
-  planAiAttachmentPaths,
+  planAiAttachmentPaths: (conversations, attachments) =>
+    planConversationAttachmentPaths(
+      AI_ATTACHMENTS_FOLDER,
+      conversations,
+      attachments
+    ),
+  planConversationAttachmentPaths,
 }
