@@ -224,13 +224,14 @@ function CodingAI() {
   }, [activeConversation])
 
   // Leaving the page does not stop an answer (pendingAnswers.js); only the
-  // Stop button does
-  useEffect(
-    () => () => {
+  // Stop button does. Set the flag on mount too: StrictMode runs the
+  // cleanup right after the first mount in development
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
       isMountedRef.current = false
-    },
-    []
-  )
+    }
+  }, [])
 
   // Ctrl+P / ⌘P: go to file
   useEffect(() => {
