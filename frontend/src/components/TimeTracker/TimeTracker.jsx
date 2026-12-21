@@ -84,6 +84,13 @@ export function TimeTrackerProvider({ children }) {
   const [timeEntriesVersion, setTimeEntriesVersion] =
     useState(0)
   const broadcastChannelRef = useRef(null)
+  // The timer as last shown, for pause and resume, which send their request
+  // outside the state updater
+  const timerRef = useRef(timer)
+
+  useEffect(() => {
+    timerRef.current = timer
+  }, [timer])
   // Grows at the start of every read and every timer change. A read only
   // shows its result when nothing newer has started meanwhile, so a stale
   // read cannot undo a newer read or the user's change.
@@ -255,17 +262,18 @@ export function TimeTrackerProvider({ children }) {
     [timer]
   )
 
+  // The request is sent here, once per click, and not from inside a state
+  // updater: React may run an updater more than once (StrictMode does in
+  // development), which would send the request twice.
   const pauseTimer = useCallback(() => {
     changeCountRef.current += 1
 
-    setTimer((currentTimer) => {
-      if (
-        !currentTimer ||
-        currentTimer.status !== 'running'
-      ) {
-        return currentTimer
-      }
+    const currentTimer = timerRef.current
 
+    if (
+      currentTimer &&
+      currentTimer.status === 'running'
+    ) {
       const currentTime = Date.now()
       const previousTimer = currentTimer
 
@@ -278,6 +286,10 @@ export function TimeTrackerProvider({ children }) {
         segmentStartedAt: null,
         status: 'paused',
       }
+
+      // At once, so a second click before the render sees the change
+      timerRef.current = updatedTimer
+      setTimer(updatedTimer)
 
       const action = ++actionCountRef.current
 
@@ -319,9 +331,7 @@ export function TimeTrackerProvider({ children }) {
             )
           )
         })
-
-      return updatedTimer
-    })
+    }
 
     setNow(Date.now())
   }, [])
@@ -329,14 +339,12 @@ export function TimeTrackerProvider({ children }) {
   const resumeTimer = useCallback(() => {
     changeCountRef.current += 1
 
-    setTimer((currentTimer) => {
-      if (
-        !currentTimer ||
-        currentTimer.status !== 'paused'
-      ) {
-        return currentTimer
-      }
+    const currentTimer = timerRef.current
 
+    if (
+      currentTimer &&
+      currentTimer.status === 'paused'
+    ) {
       const currentTime = Date.now()
       const previousTimer = currentTimer
 
@@ -345,6 +353,10 @@ export function TimeTrackerProvider({ children }) {
         segmentStartedAt: currentTime,
         status: 'running',
       }
+
+      // At once, so a second click before the render sees the change
+      timerRef.current = updatedTimer
+      setTimer(updatedTimer)
 
       const action = ++actionCountRef.current
 
@@ -386,9 +398,7 @@ export function TimeTrackerProvider({ children }) {
             )
           )
         })
-
-      return updatedTimer
-    })
+    }
 
     setNow(Date.now())
   }, [])
