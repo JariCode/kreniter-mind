@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   createNote,
   deleteNote,
@@ -27,6 +27,10 @@ function Note() {
   const [deleting, setDeleting] = useState(false)
   const [noteToDelete, setNoteToDelete] = useState(null)
   const [draggedNote, setDraggedNote] = useState(null)
+  // Grows with every load of the notes; only the latest is shown
+  const notesLoadRef = useRef(0)
+  // The note moves still being saved
+  const pendingOrderSavesRef = useRef(new Set())
 
   useEffect(() => {
     loadNotes()
@@ -53,17 +57,28 @@ function Note() {
   }, [noteToDelete, deleting])
 
   async function loadNotes() {
+    // Only the latest load is shown
+    const request = ++notesLoadRef.current
+
     try {
       setLoading(true)
       setError('')
 
       const data = await getNotes()
-      setNotes(data)
+
+      if (notesLoadRef.current === request) {
+        setNotes(data)
+      }
     } catch (error) {
       console.error('Failed to load notes:', error)
-      setError('Failed to load notes.')
+
+      if (notesLoadRef.current === request) {
+        setError('Failed to load notes.')
+      }
     } finally {
-      setLoading(false)
+      if (notesLoadRef.current === request) {
+        setLoading(false)
+      }
     }
   }
 
@@ -216,26 +231,12 @@ function Note() {
     updatedNotes,
     changedNoteIds
   ) {
+    const save = saveNoteOrder(updatedNotes, changedNoteIds)
+
+    pendingOrderSavesRef.current.add(save)
+
     try {
-      await Promise.all(
-        changedNoteIds.map((noteId) => {
-          const note = updatedNotes.find(
-            (item) => item._id === noteId
-          )
-
-          if (!note) {
-            return null
-          }
-
-          return updateNote(note._id, {
-            title: note.title,
-            content: note.content,
-            projectId: note.projectId || null,
-            priority: note.priority,
-            order: note.order,
-          })
-        })
-      )
+      await save
     } catch (error) {
       console.error(
         'Failed to save note order:',
@@ -243,8 +244,36 @@ function Note() {
       )
 
       setError('Failed to save note order.')
+
+      // The other moves still on their way are read back only once saved
+      pendingOrderSavesRef.current.delete(save)
+      await Promise.allSettled(pendingOrderSavesRef.current)
       await loadNotes()
+    } finally {
+      pendingOrderSavesRef.current.delete(save)
     }
+  }
+
+  function saveNoteOrder(updatedNotes, changedNoteIds) {
+    return Promise.all(
+      changedNoteIds.map((noteId) => {
+        const note = updatedNotes.find(
+          (item) => item._id === noteId
+        )
+
+        if (!note) {
+          return null
+        }
+
+        return updateNote(note._id, {
+          title: note.title,
+          content: note.content,
+          projectId: note.projectId || null,
+          priority: note.priority,
+          order: note.order,
+        })
+      })
+    )
   }
 
   function handleDragStart(event, note) {

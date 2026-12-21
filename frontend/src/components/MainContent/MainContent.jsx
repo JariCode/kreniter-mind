@@ -132,13 +132,45 @@ function MainContent({
 
   const [layoutLoaded, setLayoutLoaded] = useState(false)
 
+  // Every read of the dashboard's data gets a number in the order it was
+  // asked for. A result is only shown when no newer read of the same data
+  // has been shown already, so a slow older read cannot replace it.
+  const dataRequestRef = useRef(0)
+  const shownRequestRef = useRef({
+    projects: 0,
+    tasks: 0,
+    timeEntries: 0,
+    notes: 0,
+  })
+
+  function isNewestRead(type, request) {
+    return shownRequestRef.current[type] <= request
+  }
+
+  function markShown(type, request) {
+    shownRequestRef.current[type] = request
+  }
+
   useEffect(() => {
+    let ignore = false
+    const request = ++dataRequestRef.current
+
+    function shouldShow(type) {
+      return !ignore && isNewestRead(type, request)
+    }
+
     async function loadProjects() {
       try {
         const data = await getProjects()
-        setProjects(data)
+
+        if (shouldShow('projects')) {
+          markShown('projects', request)
+          setProjects(data)
+        }
       } catch (error) {
-        setError(error.message)
+        if (shouldShow('projects')) {
+          setError(error.message)
+        }
       } finally {
         setLoading(false)
       }
@@ -147,9 +179,15 @@ function MainContent({
     async function loadTasks() {
       try {
         const data = await getTasks()
-        setTasks(data)
+
+        if (shouldShow('tasks')) {
+          markShown('tasks', request)
+          setTasks(data)
+        }
       } catch (error) {
-        setTasksError(error.message)
+        if (shouldShow('tasks')) {
+          setTasksError(error.message)
+        }
       } finally {
         setTasksLoading(false)
       }
@@ -158,9 +196,15 @@ function MainContent({
     async function loadTimeEntries() {
       try {
         const data = await getTimeEntries()
-        setTimeEntries(data)
+
+        if (shouldShow('timeEntries')) {
+          markShown('timeEntries', request)
+          setTimeEntries(data)
+        }
       } catch (error) {
-        setTimeEntriesError(error.message)
+        if (shouldShow('timeEntries')) {
+          setTimeEntriesError(error.message)
+        }
       } finally {
         setTimeEntriesLoading(false)
       }
@@ -169,9 +213,15 @@ function MainContent({
     async function loadNotes() {
       try {
         const data = await getNotes()
-        setNotes(data)
+
+        if (shouldShow('notes')) {
+          markShown('notes', request)
+          setNotes(data)
+        }
       } catch (error) {
-        setNotesError(error.message)
+        if (shouldShow('notes')) {
+          setNotesError(error.message)
+        }
       } finally {
         setNotesLoading(false)
       }
@@ -181,6 +231,10 @@ function MainContent({
     loadTasks()
     loadTimeEntries()
     loadNotes()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   useEffect(() => {
@@ -191,6 +245,7 @@ function MainContent({
     // Only the latest refresh is shown, so an answer from an earlier visit
     // cannot replace newer data
     let ignore = false
+    const request = ++dataRequestRef.current
 
     async function refreshDashboardData() {
       try {
@@ -210,10 +265,27 @@ function MainContent({
           return
         }
 
-        setProjects(projectsData)
-        setTasks(tasksData)
-        setTimeEntries(timeEntriesData)
-        setNotes(notesData)
+        // Each kind only when no newer read of it has been shown
+        if (isNewestRead('projects', request)) {
+          markShown('projects', request)
+          setProjects(projectsData)
+        }
+
+        if (isNewestRead('tasks', request)) {
+          markShown('tasks', request)
+          setTasks(tasksData)
+        }
+
+        if (isNewestRead('timeEntries', request)) {
+          markShown('timeEntries', request)
+          setTimeEntries(timeEntriesData)
+        }
+
+        if (isNewestRead('notes', request)) {
+          markShown('notes', request)
+          setNotes(notesData)
+        }
+
         setError('')
         setTasksError('')
         setTimeEntriesError('')
@@ -327,10 +399,20 @@ function MainContent({
       return
     }
 
+    // Only the latest refresh is shown, and not when a newer read of the
+    // time entries has been shown already
+    let ignore = false
+    const request = ++dataRequestRef.current
+
     async function refreshTimeEntries() {
       try {
         const data = await getTimeEntries()
 
+        if (ignore || !isNewestRead('timeEntries', request)) {
+          return
+        }
+
+        markShown('timeEntries', request)
         setTimeEntries(data)
         setTimeEntriesError('')
       } catch (error) {
@@ -339,11 +421,17 @@ function MainContent({
           error
         )
 
-        setTimeEntriesError(error.message)
+        if (!ignore) {
+          setTimeEntriesError(error.message)
+        }
       }
     }
 
     refreshTimeEntries()
+
+    return () => {
+      ignore = true
+    }
   }, [timeEntriesVersion])
 
   // Only the latest load is used: StrictMode runs the effect twice in

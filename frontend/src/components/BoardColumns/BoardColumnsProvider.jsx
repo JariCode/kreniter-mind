@@ -34,6 +34,8 @@ function BoardColumnsProvider({ children }) {
   // shows its result when nothing newer has started meanwhile, so a stale
   // read cannot undo a newer read or the user's change.
   const changeCountRef = useRef(0)
+  // The number of updates asked for each column, by column id
+  const columnUpdatesRef = useRef(new Map())
 
   const refreshColumns = useCallback(async () => {
     const readCount = ++changeCountRef.current
@@ -161,8 +163,16 @@ function BoardColumnsProvider({ children }) {
 
   const updateColumn = useCallback(async (id, fields) => {
     changeCountRef.current += 1
+    // Only the latest update of a column is shown: two quick updates may
+    // be answered in the other order
+    const update = (columnUpdatesRef.current.get(String(id)) || 0) + 1
+    columnUpdatesRef.current.set(String(id), update)
 
     const updated = await updateBoardColumn(id, fields)
+
+    if (columnUpdatesRef.current.get(String(id)) !== update) {
+      return updated
+    }
 
     setColumns((current) =>
       current.map((column) =>
