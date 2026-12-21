@@ -84,16 +84,21 @@ export function TimeTrackerProvider({ children }) {
   const [timeEntriesVersion, setTimeEntriesVersion] =
     useState(0)
   const broadcastChannelRef = useRef(null)
+  // Grows at the start of every read and every timer change. A read only
+  // shows its result when nothing newer has started meanwhile, so a stale
+  // read cannot undo a newer read or the user's change.
+  const changeCountRef = useRef(0)
 
   // Haetaan aktiivinen timer tietokannasta sovelluksen käynnistyessä.
   useEffect(() => {
     let cancelled = false
+    const readCount = ++changeCountRef.current
 
     async function loadActiveTimer() {
       try {
         const savedTimer = await getActiveTimer()
 
-        if (cancelled) {
+        if (cancelled || changeCountRef.current !== readCount) {
           return
         }
 
@@ -106,7 +111,7 @@ export function TimeTrackerProvider({ children }) {
           setNow(Date.now())
         }
       } catch (err) {
-        if (cancelled) {
+        if (cancelled || changeCountRef.current !== readCount) {
           return
         }
 
@@ -163,6 +168,8 @@ export function TimeTrackerProvider({ children }) {
       if (timer) {
         return false
       }
+
+      changeCountRef.current += 1
 
       const currentTime = Date.now()
 
@@ -224,6 +231,8 @@ export function TimeTrackerProvider({ children }) {
   )
 
   const pauseTimer = useCallback(() => {
+    changeCountRef.current += 1
+
     setTimer((currentTimer) => {
       if (
         !currentTimer ||
@@ -283,6 +292,8 @@ export function TimeTrackerProvider({ children }) {
   }, [])
 
   const resumeTimer = useCallback(() => {
+    changeCountRef.current += 1
+
     setTimer((currentTimer) => {
       if (
         !currentTimer ||
@@ -341,8 +352,14 @@ export function TimeTrackerProvider({ children }) {
   // when the timer was changed elsewhere (e.g. a confirmed AI Assistant
   // timer action) and the dashboard/Tasks page just need to catch up.
   const refreshActiveTimer = useCallback(async () => {
+    const readCount = ++changeCountRef.current
+
     try {
       const savedTimer = await getActiveTimer()
+
+      if (changeCountRef.current !== readCount) {
+        return
+      }
 
       const normalizedTimer =
         normalizeActiveTimer(savedTimer)
@@ -357,6 +374,10 @@ export function TimeTrackerProvider({ children }) {
         'Failed to refresh active timer:',
         err
       )
+
+      if (changeCountRef.current !== readCount) {
+        return
+      }
 
       setError(
         err.message ||
@@ -425,6 +446,8 @@ export function TimeTrackerProvider({ children }) {
       return
     }
 
+    changeCountRef.current += 1
+
     try {
       setError('')
 
@@ -459,6 +482,8 @@ export function TimeTrackerProvider({ children }) {
     if (!timer || isSaving) {
       return null
     }
+
+    changeCountRef.current += 1
 
     setIsSaving(true)
     setError('')

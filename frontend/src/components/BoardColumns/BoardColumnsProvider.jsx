@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createBoardColumn,
   createDefaultBoardColumns,
@@ -30,17 +30,28 @@ function BoardColumnsProvider({ children }) {
   const [columns, setColumns] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  // Grows at the start of every read and every column change. A read only
+  // shows its result when nothing newer has started meanwhile, so a stale
+  // read cannot undo a newer read or the user's change.
+  const changeCountRef = useRef(0)
 
   const refreshColumns = useCallback(async () => {
+    const readCount = ++changeCountRef.current
+
     try {
       const data = await getBoardColumns()
 
-      setColumns(data)
-      setError('')
+      if (changeCountRef.current === readCount) {
+        setColumns(data)
+        setError('')
+      }
 
       return data
     } catch (refreshError) {
-      setError(refreshError.message)
+      if (changeCountRef.current === readCount) {
+        setError(refreshError.message)
+      }
+
       throw refreshError
     } finally {
       setLoading(false)
@@ -51,10 +62,11 @@ function BoardColumnsProvider({ children }) {
   // all once the provider has unmounted.
   useEffect(() => {
     let cancelled = false
+    const readCount = ++changeCountRef.current
 
     getBoardColumns()
       .then((data) => {
-        if (!cancelled) {
+        if (!cancelled && changeCountRef.current === readCount) {
           setColumns(data)
           setError('')
         }
@@ -62,7 +74,7 @@ function BoardColumnsProvider({ children }) {
       .catch((loadError) => {
         console.error('Failed to load board columns:', loadError)
 
-        if (!cancelled) {
+        if (!cancelled && changeCountRef.current === readCount) {
           setError(loadError.message)
         }
       })
@@ -119,6 +131,8 @@ function BoardColumnsProvider({ children }) {
 
   const createColumn = useCallback(
     async ({ projectId, name, color, category }) => {
+      changeCountRef.current += 1
+
       await createBoardColumn({
         projectId: toBoardProjectId(projectId),
         name,
@@ -136,6 +150,8 @@ function BoardColumnsProvider({ children }) {
 
   const createDefaultColumns = useCallback(
     async (projectId) => {
+      changeCountRef.current += 1
+
       await createDefaultBoardColumns(toBoardProjectId(projectId))
 
       return refreshColumns()
@@ -144,6 +160,8 @@ function BoardColumnsProvider({ children }) {
   )
 
   const updateColumn = useCallback(async (id, fields) => {
+    changeCountRef.current += 1
+
     const updated = await updateBoardColumn(id, fields)
 
     setColumns((current) =>
@@ -159,6 +177,8 @@ function BoardColumnsProvider({ children }) {
   // feels immediate; on failure the list is re-read from the server.
   const reorderColumns = useCallback(
     async (projectId, columnIds) => {
+      changeCountRef.current += 1
+
       const boardProjectId = toBoardProjectId(projectId)
       const orderById = new Map(
         columnIds.map((id, index) => [String(id), index])
@@ -185,6 +205,8 @@ function BoardColumnsProvider({ children }) {
 
   const deleteColumn = useCallback(
     async (id, moveTo) => {
+      changeCountRef.current += 1
+
       const result = await deleteBoardColumn(id, moveTo)
 
       await refreshColumns()

@@ -54,6 +54,10 @@ function NotificationsProvider({ children }) {
   const channelRef = useRef(null)
   // Set by the Dashboard, which owns the active view
   const navigateRef = useRef(null)
+  // Grows at the start of every list read and every change the user makes
+  // (marking read). A read only shows its result when nothing newer has
+  // started meanwhile, so a stale list cannot mark read items unread again.
+  const changeCountRef = useRef(0)
 
   useEffect(() => {
     enabledRef.current = enabled
@@ -76,20 +80,31 @@ function NotificationsProvider({ children }) {
   }, [])
 
   const loadNotifications = useCallback(async () => {
+    const readCount = ++changeCountRef.current
+
     try {
       const result = await getNotifications()
+
+      if (changeCountRef.current !== readCount) {
+        return
+      }
 
       setNotifications(result.notifications)
       setUnreadCount(result.unreadCount)
       setListError('')
     } catch (error) {
       console.error('Failed to load notifications:', error)
-      setListError('Notifications could not be loaded.')
+
+      if (changeCountRef.current === readCount) {
+        setListError('Notifications could not be loaded.')
+      }
     }
   }, [])
 
   const markRead = useCallback(
     async (ids) => {
+      changeCountRef.current += 1
+
       const readAt = new Date().toISOString()
       const idSet = new Set(ids)
 
@@ -113,6 +128,8 @@ function NotificationsProvider({ children }) {
   )
 
   const markAllRead = useCallback(async () => {
+    changeCountRef.current += 1
+
     const readAt = new Date().toISOString()
 
     setNotifications((current) =>
@@ -190,10 +207,11 @@ function NotificationsProvider({ children }) {
     }
 
     let cancelled = false
+    const readCount = ++changeCountRef.current
 
     getNotifications()
       .then((result) => {
-        if (!cancelled) {
+        if (!cancelled && changeCountRef.current === readCount) {
           setNotifications(result.notifications)
           setUnreadCount(result.unreadCount)
           setListError('')
@@ -202,7 +220,7 @@ function NotificationsProvider({ children }) {
       .catch((error) => {
         console.error('Failed to load notifications:', error)
 
-        if (!cancelled) {
+        if (!cancelled && changeCountRef.current === readCount) {
           setListError('Notifications could not be loaded.')
         }
       })
