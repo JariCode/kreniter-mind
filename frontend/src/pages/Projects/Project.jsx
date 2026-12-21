@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   createProject,
   deleteProject,
@@ -121,6 +121,11 @@ function Projects() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
+  // Grows with every load of the page's data; only the latest is shown
+  const projectLoadRef = useRef(0)
+  // Grows with every delete dialog opened; only its own preview is shown
+  const deletePreviewRef = useRef(0)
+
   function showProjectData(result) {
     if (!result.ok) {
       setError(result.error.message)
@@ -134,14 +139,33 @@ function Projects() {
   }
 
   async function loadProjects() {
+    const request = ++projectLoadRef.current
+
     setError('')
-    showProjectData(await fetchProjectData())
+
+    const result = await fetchProjectData()
+
+    if (projectLoadRef.current === request) {
+      showProjectData(result)
+    }
   }
 
   // The first load. The error is still empty then, so there is nothing to
-  // clear before loading.
+  // clear before loading. Only the latest load is shown, so a slow first
+  // load cannot replace a list read after a change.
   useEffect(() => {
-    fetchProjectData().then(showProjectData)
+    let ignore = false
+    const request = ++projectLoadRef.current
+
+    fetchProjectData().then((result) => {
+      if (!ignore && projectLoadRef.current === request) {
+        showProjectData(result)
+      }
+    })
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   // Close the delete dialog on Escape, following the same condition as the overlay click.
@@ -231,17 +255,29 @@ function Projects() {
   }
 
   function handleDelete(project) {
+    // Only this dialog's preview is shown, not one asked for an earlier
+    // dialog that was closed meanwhile
+    const request = ++deletePreviewRef.current
+
     setProjectToDelete(project)
     setDeletePreview(null)
     setDeletePreviewLoading(true)
 
     getProjectDeletePreview(project._id)
-      .then(setDeletePreview)
+      .then((preview) => {
+        if (deletePreviewRef.current === request) {
+          setDeletePreview(preview)
+        }
+      })
       .catch((error) => {
-        setError(error.message)
+        if (deletePreviewRef.current === request) {
+          setError(error.message)
+        }
       })
       .finally(() => {
-        setDeletePreviewLoading(false)
+        if (deletePreviewRef.current === request) {
+          setDeletePreviewLoading(false)
+        }
       })
   }
 
@@ -361,6 +397,8 @@ function Projects() {
           className="projects-create-button"
           type="button"
           onClick={startCreate}
+          // Not before the projects have loaded
+          disabled={loading}
         >
           + New project
         </button>

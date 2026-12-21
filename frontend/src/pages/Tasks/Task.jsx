@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   createTask,
   deleteTask,
@@ -170,12 +170,27 @@ function Task() {
   const [columnSaving, setColumnSaving] = useState(false)
   const [columnNotice, setColumnNotice] = useState('')
 
-  function showTaskData(result) {
+  // Grows with every load of the page's data; only the latest is shown
+  const taskLoadRef = useRef(0)
+  // Grows whenever the user chooses a project, so a load that started
+  // before cannot bring back the project chosen then
+  const projectChangeRef = useRef(0)
+  // The card moves still on their way, by task id
+  const pendingMovesRef = useRef(new Map())
+  const [movingTaskIds, setMovingTaskIds] = useState(() => new Set())
+  // Grows with every delete dialog opened; only its own preview is shown
+  const deletePreviewRef = useRef(0)
+
+  function showTaskData(result, keepProjectChoice = false) {
     if (result.ok) {
       setTasks(result.tasks)
       setProjects(result.projects)
       setTimeEntries(result.timeEntries)
-      setSelectedProjectId(result.selectedProjectId)
+
+      if (!keepProjectChoice) {
+        setSelectedProjectId(result.selectedProjectId)
+      }
+
       setTasksViewLoaded(true)
     } else {
       setError(result.error.message)
@@ -184,9 +199,31 @@ function Task() {
     setLoading(false)
   }
 
+  function handleProjectChange(event) {
+    projectChangeRef.current += 1
+    setSelectedProjectId(event.target.value)
+  }
+
   async function loadData() {
+    const request = ++taskLoadRef.current
+    const projectChanges = projectChangeRef.current
+
     setError('')
-    showTaskData(await fetchTaskData())
+
+    // A card move still on its way would otherwise be read back from
+    // before it was saved
+    await Promise.allSettled(pendingMovesRef.current.values())
+
+    const result = await fetchTaskData()
+
+    if (taskLoadRef.current !== request) {
+      return
+    }
+
+    showTaskData(
+      result,
+      projectChangeRef.current !== projectChanges
+    )
   }
 
   // The first load. The error is still empty then, so there is nothing to
@@ -194,9 +231,10 @@ function Task() {
   // cannot bring back an old project choice that then gets saved.
   useEffect(() => {
     let ignore = false
+    const request = ++taskLoadRef.current
 
     fetchTaskData().then((result) => {
-      if (!ignore) {
+      if (!ignore && taskLoadRef.current === request) {
         showTaskData(result)
       }
     })
@@ -498,17 +536,29 @@ function Task() {
   }
 
   function handleDelete(task) {
+    // Only this dialog's preview is shown, not one asked for an earlier
+    // dialog that was closed meanwhile
+    const request = ++deletePreviewRef.current
+
     setTaskToDelete(task)
     setDeletePreview(null)
     setDeletePreviewLoading(true)
 
     getTaskDeletePreview(task._id)
-      .then(setDeletePreview)
+      .then((preview) => {
+        if (deletePreviewRef.current === request) {
+          setDeletePreview(preview)
+        }
+      })
       .catch((error) => {
-        setError(error.message)
+        if (deletePreviewRef.current === request) {
+          setError(error.message)
+        }
       })
       .finally(() => {
-        setDeletePreviewLoading(false)
+        if (deletePreviewRef.current === request) {
+          setDeletePreviewLoading(false)
+        }
       })
   }
 
@@ -526,6 +576,10 @@ function Task() {
       // task list, time entries and timer all need a fresh fetch rather
       // than an optimistic local filter.
       await deleteTask(taskToDelete._id)
+
+      // A card move still on its way would otherwise be read back from
+      // before it was saved
+      await Promise.allSettled(pendingMovesRef.current.values())
 
       const [tasksData, timeEntriesData] = await Promise.all([
         getTasks(),
@@ -548,6 +602,10 @@ function Task() {
   // Moves a task to another column of its own board (card menu or drag and
   // drop). The column is the task's status; its dates follow the new
   // column's category.
+  // One move per card at a time, and none while a task is being saved or
+  // deleted (their reload would undo it): otherwise answers could arrive in
+  // another order than the moves were made, and the card would end up in
+  // another column than on the server.
   async function handleColumnChange(
     task,
     newColumnId
@@ -558,10 +616,29 @@ function Task() {
       (column) => String(column._id) === String(newColumnId)
     )
 
-    if (!newColumn) {
+    if (
+      !newColumn ||
+      saving ||
+      deleting ||
+      pendingMovesRef.current.has(task._id)
+    ) {
       return
     }
 
+    const move = moveTask(task, newColumn)
+
+    pendingMovesRef.current.set(task._id, move)
+    setMovingTaskIds(new Set(pendingMovesRef.current.keys()))
+
+    try {
+      await move
+    } finally {
+      pendingMovesRef.current.delete(task._id)
+      setMovingTaskIds(new Set(pendingMovesRef.current.keys()))
+    }
+  }
+
+  async function moveTask(task, newColumn) {
     try {
       setError('')
 
@@ -1170,7 +1247,8 @@ function Task() {
       <article
         key={task._id}
         className={`task-item status-${taskCategory}`}
-        draggable
+        // Not while its previous move or a task save is on its way
+        draggable={!movingTaskIds.has(task._id) && !saving}
         onDragStart={(event) =>
           handleTaskDragStart(event, task)
         }
@@ -1272,6 +1350,7 @@ function Task() {
             onChange={(event) =>
               handleColumnChange(task, event.target.value)
             }
+            disabled={movingTaskIds.has(task._id) || saving}
             aria-label={`Change status for ${task.title}`}
           >
             {!taskColumn && (
@@ -1382,9 +1461,7 @@ function Task() {
           <select
             id="tasks-project"
             value={selectedProjectId}
-            onChange={(event) =>
-              setSelectedProjectId(event.target.value)
-            }
+            onChange={handleProjectChange}
           >
             <option value={NO_PROJECT}>
               No project
