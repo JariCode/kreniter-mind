@@ -77,6 +77,8 @@ function CodingAI() {
   const isMountedRef = useRef(true)
   // The conversation being shown, for an answer that arrives later
   const activeConversationIdRef = useRef('')
+  // Grows with every conversation load and switch; see loadConversation
+  const loadRequestRef = useRef(0)
 
   const selectedProject = projects.find(
     (project) => project._id === selectedProjectId
@@ -131,12 +133,29 @@ function CodingAI() {
     }
   }, [])
 
+  // Only the latest conversation load is shown, and only while its project
+  // is still the chosen one, so a slow answer cannot open a conversation
+  // the user has already left
   const loadConversation = useCallback(async (conversationId) => {
+    const request = ++loadRequestRef.current
+    const projectId = loadingProjectRef.current
+
+    function isStale() {
+      return (
+        loadRequestRef.current !== request ||
+        loadingProjectRef.current !== projectId
+      )
+    }
+
     try {
       setMessagesLoading(true)
       setError('')
 
       const data = await getCodingConversation(conversationId)
+
+      if (isStale()) {
+        return
+      }
 
       isConversationSwitchRef.current = true
       activeConversationIdRef.current = String(data.conversation._id)
@@ -149,15 +168,22 @@ function CodingAI() {
         followPendingAnswer(conversationId, pendingAnswer)
       }
     } catch (loadError) {
-      setError(loadError.message)
+      if (!isStale()) {
+        setError(loadError.message)
+      }
     } finally {
-      setMessagesLoading(false)
+      if (loadRequestRef.current === request) {
+        setMessagesLoading(false)
+      }
     }
   }, [followPendingAnswer])
 
   const loadProjectConversations = useCallback(
     async (projectId) => {
       loadingProjectRef.current = projectId
+      // A conversation load still on its way belongs to the old project
+      loadRequestRef.current += 1
+      setMessagesLoading(false)
       isConversationSwitchRef.current = true
       setActiveConversation(null)
       setMessages([])
@@ -360,12 +386,23 @@ function CodingAI() {
       return
     }
 
+    const projectId = selectedProjectId
+
     try {
       setError('')
 
-      const conversation = await createCodingConversation(selectedProjectId)
+      const conversation = await createCodingConversation(projectId)
+
+      // Another project was chosen meanwhile: the conversation is saved
+      // in its own project and shows there
+      if (loadingProjectRef.current !== projectId) {
+        return
+      }
 
       setConversations((current) => [conversation, ...current])
+      // A conversation load still on its way must not replace this one
+      loadRequestRef.current += 1
+      setMessagesLoading(false)
       isConversationSwitchRef.current = true
       setActiveConversation(conversation)
       setMessages([])
@@ -397,6 +434,8 @@ function CodingAI() {
       if (remaining.length > 0) {
         await loadConversation(remaining[0]._id)
       } else {
+        loadRequestRef.current += 1
+        setMessagesLoading(false)
         isConversationSwitchRef.current = true
         setActiveConversation(null)
         setMessages([])
@@ -560,6 +599,9 @@ function CodingAI() {
       if (!conversation) {
         conversation = await createCodingConversation(projectId)
         setConversations((current) => [conversation, ...current])
+        // A conversation load still on its way must not replace this one
+        loadRequestRef.current += 1
+        setMessagesLoading(false)
         setActiveConversation(conversation)
       }
 
@@ -600,8 +642,13 @@ function CodingAI() {
 
       // The page was left, or the user switched to another project
       // meanwhile: the answer is saved and shows when the conversation is
-      // opened again
-      if (!isMountedRef.current || loadingProjectRef.current !== projectId) {
+      // opened again. The same goes for another conversation of the
+      // project that was opened while the question was on its way.
+      if (
+        !isMountedRef.current ||
+        loadingProjectRef.current !== projectId ||
+        activeConversationIdRef.current !== String(conversation._id)
+      ) {
         return
       }
 
@@ -619,7 +666,12 @@ function CodingAI() {
     } catch (sendError) {
       const stopped = controller.signal.aborted
 
-      if (!isMountedRef.current || loadingProjectRef.current !== projectId) {
+      if (
+        !isMountedRef.current ||
+        loadingProjectRef.current !== projectId ||
+        (conversation &&
+          activeConversationIdRef.current !== String(conversation._id))
+      ) {
         return
       }
 
