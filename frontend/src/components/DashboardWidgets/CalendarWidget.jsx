@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   updateCalendarEvent,
   deleteCalendarEvent,
@@ -82,9 +82,18 @@ function CalendarWidget({ onViewAll }) {
   const [eventToDelete, setEventToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [tooltip, setTooltip] = useState(null)
+  // Only the latest read of today's items is shown, and only while it is
+  // still the same day
+  const itemsRequestRef = useRef(0)
+  const todayKeyRef = useRef(todayKey)
+
+  useEffect(() => {
+    todayKeyRef.current = todayKey
+  }, [todayKey])
 
   useEffect(() => {
     let cancelled = false
+    const request = ++itemsRequestRef.current
 
     async function loadTodayItems() {
       try {
@@ -93,7 +102,7 @@ function CalendarWidget({ onViewAll }) {
           today
         )
 
-        if (!cancelled) {
+        if (!cancelled && itemsRequestRef.current === request) {
           setEvents(data.events)
           setTaskDates(data.taskDates)
         }
@@ -169,7 +178,18 @@ function CalendarWidget({ onViewAll }) {
   }, [todayKey])
 
   async function refreshCalendarItems() {
+    const request = ++itemsRequestRef.current
+    const requestDayKey = todayKey
+
     const data = await getCalendarItems(today, today)
+
+    if (
+      itemsRequestRef.current !== request ||
+      todayKeyRef.current !== requestDayKey
+    ) {
+      return
+    }
+
     setEvents(data.events)
     setTaskDates(data.taskDates)
   }

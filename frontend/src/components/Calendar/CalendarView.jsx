@@ -3,6 +3,7 @@ import {
   useEffect,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import {
@@ -96,6 +97,11 @@ const CalendarView = forwardRef(function CalendarView(
     }
   }, [view, anchorDate])
 
+  // See the loads below: only the latest read of the calendar items is
+  // shown, and only for the range on screen
+  const rangeRef = useRef(range)
+  const itemsRequestRef = useRef(0)
+
   useEffect(() => {
     let cancelled = false
 
@@ -122,12 +128,18 @@ const CalendarView = forwardRef(function CalendarView(
     }
   }, [])
 
+  // The range on screen, kept before the load below runs
+  useEffect(() => {
+    rangeRef.current = range
+  }, [range])
+
   useEffect(() => {
     if (!viewLoaded) {
       return
     }
 
     let cancelled = false
+    const request = ++itemsRequestRef.current
 
     async function loadCalendarItems() {
       try {
@@ -139,7 +151,8 @@ const CalendarView = forwardRef(function CalendarView(
           range.to
         )
 
-        if (!cancelled) {
+        // A refresh that started later has newer items
+        if (!cancelled && itemsRequestRef.current === request) {
           setEvents(data.events)
           setTaskMarkers(data.taskDates)
         }
@@ -195,11 +208,23 @@ const CalendarView = forwardRef(function CalendarView(
     }
   }, [tooltip])
 
+  // Only the latest read is shown, and only while its range is still the
+  // one on screen: the user may have moved to another day, week or month
   async function refreshCalendarItems() {
+    const request = ++itemsRequestRef.current
+    const requestRange = range
+
     const refreshed = await getCalendarItems(
-      range.from,
-      range.to
+      requestRange.from,
+      requestRange.to
     )
+
+    if (
+      itemsRequestRef.current !== request ||
+      rangeRef.current !== requestRange
+    ) {
+      return
+    }
 
     setEvents(refreshed.events)
     setTaskMarkers(refreshed.taskDates)
@@ -228,6 +253,10 @@ const CalendarView = forwardRef(function CalendarView(
   }, [range])
 
   function changeView(nextView) {
+    if (!viewLoaded) {
+      return
+    }
+
     setView(nextView)
 
     saveCalendarView(nextView).catch((err) => {
@@ -426,6 +455,8 @@ const CalendarView = forwardRef(function CalendarView(
               className="calendar-view-switcher-button"
               aria-pressed={view === viewOption}
               onClick={() => changeView(viewOption)}
+              // Until the saved view is read, which would replace the choice
+              disabled={!viewLoaded}
             >
               {viewOption.charAt(0).toUpperCase() +
                 viewOption.slice(1)}
