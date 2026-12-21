@@ -78,11 +78,55 @@ function Files() {
   const currentFolderId = currentFolder?._id || null
   const projectValue = selectedProjectId || NO_PROJECT
 
+  // False until the saved project choice is read: before that a new folder
+  // or upload would go to "No project"
+  const [projectsLoaded, setProjectsLoaded] = useState(false)
+
+  // The project and folder on screen, and a count of folder loads, so only
+  // the latest load is shown, and only in the folder it was made for
+  const locationRef = useRef({ projectValue, currentFolderId })
+  const folderLoadRef = useRef(0)
+
+  useEffect(() => {
+    locationRef.current = { projectValue, currentFolderId }
+  }, [projectValue, currentFolderId])
+
+  // The file open in the editor and in the preview, and a count of opens,
+  // so a file's content is only shown (and saved) as that file
+  const editorFileIdRef = useRef('')
+  const previewFileIdRef = useRef('')
+  const editorOpenRef = useRef(0)
+  const previewOpenRef = useRef(0)
+
+  useEffect(() => {
+    editorFileIdRef.current = editorFile?._id ? String(editorFile._id) : ''
+  }, [editorFile])
+
+  useEffect(() => {
+    previewFileIdRef.current = previewFile?._id
+      ? String(previewFile._id)
+      : ''
+  }, [previewFile])
+
   // A new function only when the project or the open folder changes, so
   // the effect below loads the folder exactly when it did before
   // isStale tells the load from the effect below that a newer load has
   // started, so its answer is not shown in place of the newer folder
   const loadCurrentFolder = useCallback(async (isStale = () => false) => {
+    const request = ++folderLoadRef.current
+
+    // Also stale when a newer load has started, or when the user has moved
+    // to another project or folder: then this folder's contents would be
+    // shown in the wrong place
+    function isOutdated() {
+      return (
+        isStale() ||
+        folderLoadRef.current !== request ||
+        locationRef.current.projectValue !== projectValue ||
+        locationRef.current.currentFolderId !== currentFolderId
+      )
+    }
+
     try {
       setLoading(true)
       setError('')
@@ -92,14 +136,14 @@ function Files() {
         getFiles(projectValue, currentFolderId),
       ])
 
-      if (isStale()) {
+      if (isOutdated()) {
         return
       }
 
       setFolders(folderData)
       setFiles(fileData)
     } catch (error) {
-      if (isStale()) {
+      if (isOutdated()) {
         return
       }
 
@@ -107,7 +151,7 @@ function Files() {
       setFolders([])
       setFiles([])
     } finally {
-      if (!isStale()) {
+      if (!isOutdated()) {
         setLoading(false)
       }
     }
@@ -238,6 +282,12 @@ function Files() {
       if (!isStale()) {
         setError(error.message || 'Failed to load projects.')
       }
+    } finally {
+      // After a failure too, as before: the files of "No project" can
+      // still be managed then
+      if (!isStale()) {
+        setProjectsLoaded(true)
+      }
     }
   }
 
@@ -269,6 +319,10 @@ function Files() {
   }
 
   function handleCreateFolder() {
+    if (!projectsLoaded) {
+      return
+    }
+
     setDialog({
       type: 'input',
       action: 'create-folder',
@@ -405,7 +459,7 @@ function Files() {
     targetFolderId = currentFolder?._id || null,
     { preserveActionError = false } = {}
   ) {
-    if (selectedFiles.length === 0) {
+    if (selectedFiles.length === 0 || !projectsLoaded) {
       return
     }
 
@@ -580,7 +634,11 @@ function Files() {
 
     event.preventDefault()
     event.stopPropagation()
-    setDragActive(true)
+
+    // Nothing can be dropped before the saved project is known
+    if (projectsLoaded) {
+      setDragActive(true)
+    }
   }
 
   function handleDragLeave(event) {
@@ -667,6 +725,10 @@ function Files() {
     event.preventDefault()
     event.stopPropagation()
     setDragActive(false)
+
+    if (!projectsLoaded) {
+      return
+    }
 
     const { files: droppedFiles, folderCount } =
       await classifyDroppedEntries(event.dataTransfer)
@@ -1102,23 +1164,49 @@ function Files() {
   }
 
   async function openEditor(file) {
+    const open = ++editorOpenRef.current
+
+    // The editor was closed, or another file (or this one again) opened,
+    // while the content was on its way. Showing it then would put one
+    // file's content in another's editor, where saving would overwrite
+    // that file with it.
+    function isStale() {
+      return (
+        editorOpenRef.current !== open ||
+        editorFileIdRef.current !== String(file._id)
+      )
+    }
+
     try {
       setEditorLoading(true)
       setEditorFile(file)
+      // Set at once, not only after the render, so the check below sees it
+      editorFileIdRef.current = String(file._id)
       setEditorContent('')
       setEditorError('')
       setActionError('')
 
       const blob = await downloadFile(file._id)
       const text = await blob.text()
+
+      if (isStale()) {
+        return
+      }
+
       setEditorContent(text)
     } catch (error) {
+      if (isStale()) {
+        return
+      }
+
       setEditorFile(null)
       setActionError(
         error.message || 'Failed to open file.'
       )
     } finally {
-      setEditorLoading(false)
+      if (editorOpenRef.current === open) {
+        setEditorLoading(false)
+      }
     }
   }
 
@@ -1127,21 +1215,45 @@ function Files() {
     // text format and an image) open as a preview first; editing them is a
     // separate action -- see the "Edit" row button.
     if (isImageFile(file) || isPdfFile(file)) {
+      const open = ++previewOpenRef.current
+
+      // The preview was closed, or another file opened, meanwhile: this
+      // file must not be shown under another file's name
+      function isStale() {
+        return (
+          previewOpenRef.current !== open ||
+          previewFileIdRef.current !== String(file._id)
+        )
+      }
+
       try {
         setPreviewLoading(true)
         setPreviewFile(file)
+        // Set at once, not only after the render, so the check below sees it
+        previewFileIdRef.current = String(file._id)
         setActionError('')
 
         const blob = await downloadFile(file._id)
+
+        if (isStale()) {
+          return
+        }
+
         const url = URL.createObjectURL(blob)
         setPreviewUrl(url)
       } catch (error) {
+        if (isStale()) {
+          return
+        }
+
         setPreviewFile(null)
         setActionError(
           error.message || 'Failed to open file.'
         )
       } finally {
-        setPreviewLoading(false)
+        if (previewOpenRef.current === open) {
+          setPreviewLoading(false)
+        }
       }
 
       return
@@ -1199,7 +1311,11 @@ function Files() {
         file
       )
 
-      setEditorFile(updated)
+      // Only while the same file is still in the editor
+      if (editorFileIdRef.current === String(updated._id)) {
+        setEditorFile(updated)
+      }
+
       await loadCurrentFolder()
     } catch (error) {
       // Keeps the editor dialog open with the error shown inline, so the
@@ -1355,6 +1471,7 @@ function Files() {
               type="button"
               className="files-action-button"
               onClick={handleCreateFolder}
+              disabled={!projectsLoaded}
             >
               + New folder
             </button>
@@ -1362,7 +1479,7 @@ function Files() {
               type="button"
               className="files-upload-button"
               onClick={openUploadDialog}
-              disabled={uploading}
+              disabled={uploading || !projectsLoaded}
             >
               {uploading
                 ? 'Uploading...'
