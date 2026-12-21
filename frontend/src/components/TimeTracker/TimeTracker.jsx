@@ -88,6 +88,20 @@ export function TimeTrackerProvider({ children }) {
   // shows its result when nothing newer has started meanwhile, so a stale
   // read cannot undo a newer read or the user's change.
   const changeCountRef = useRef(0)
+  // Timer changes go to the server one at a time, in the order the user
+  // made them, and only the latest change's answer is shown: a pause right
+  // after a start can neither reach the server first nor be undone by the
+  // start's later answer.
+  const actionQueueRef = useRef(Promise.resolve())
+  const actionCountRef = useRef(0)
+
+  function queueTimerAction(request) {
+    const result = actionQueueRef.current.then(request)
+
+    actionQueueRef.current = result.catch(() => {})
+
+    return result
+  }
 
   // Haetaan aktiivinen timer tietokannasta sovelluksen käynnistyessä.
   useEffect(() => {
@@ -170,6 +184,7 @@ export function TimeTrackerProvider({ children }) {
       }
 
       changeCountRef.current += 1
+      const action = ++actionCountRef.current
 
       const currentTime = Date.now()
 
@@ -189,17 +204,27 @@ export function TimeTrackerProvider({ children }) {
       setNow(currentTime)
 
       // Tallennetaan aktiivinen timer tietokantaan.
-      startActiveTimerAction({
-        taskId,
-        projectId,
-        description,
-        now: currentTime,
-      })
+      queueTimerAction(() =>
+        startActiveTimerAction({
+          taskId,
+          projectId,
+          description,
+          now: currentTime,
+        })
+      )
         .then((savedTimer) => {
+          if (actionCountRef.current !== action) {
+            return
+          }
+
           setTimer(normalizeActiveTimer(savedTimer))
           broadcastTimerChanged()
         })
         .catch((err) => {
+          if (actionCountRef.current !== action) {
+            return
+          }
+
           if (isReconcilableConflict(err)) {
             setTimer(
               normalizeActiveTimer(
@@ -254,12 +279,22 @@ export function TimeTrackerProvider({ children }) {
         status: 'paused',
       }
 
-      pauseActiveTimerAction(currentTime)
+      const action = ++actionCountRef.current
+
+      queueTimerAction(() => pauseActiveTimerAction(currentTime))
         .then((savedTimer) => {
+          if (actionCountRef.current !== action) {
+            return
+          }
+
           setTimer(normalizeActiveTimer(savedTimer))
           broadcastTimerChanged()
         })
         .catch((err) => {
+          if (actionCountRef.current !== action) {
+            return
+          }
+
           if (isReconcilableConflict(err)) {
             setTimer(
               normalizeActiveTimer(
@@ -311,12 +346,22 @@ export function TimeTrackerProvider({ children }) {
         status: 'running',
       }
 
-      resumeActiveTimerAction(currentTime)
+      const action = ++actionCountRef.current
+
+      queueTimerAction(() => resumeActiveTimerAction(currentTime))
         .then((savedTimer) => {
+          if (actionCountRef.current !== action) {
+            return
+          }
+
           setTimer(normalizeActiveTimer(savedTimer))
           broadcastTimerChanged()
         })
         .catch((err) => {
+          if (actionCountRef.current !== action) {
+            return
+          }
+
           if (isReconcilableConflict(err)) {
             setTimer(
               normalizeActiveTimer(
@@ -447,11 +492,12 @@ export function TimeTrackerProvider({ children }) {
     }
 
     changeCountRef.current += 1
+    actionCountRef.current += 1
 
     try {
       setError('')
 
-      await deleteActiveTimer()
+      await queueTimerAction(() => deleteActiveTimer())
 
       setTimer(null)
       broadcastTimerChanged()
@@ -484,6 +530,10 @@ export function TimeTrackerProvider({ children }) {
     }
 
     changeCountRef.current += 1
+    actionCountRef.current += 1
+
+    // The moment of the click, even if an earlier change is still on its way
+    const stoppedAt = Date.now()
 
     setIsSaving(true)
     setError('')
@@ -492,7 +542,7 @@ export function TimeTrackerProvider({ children }) {
       const {
         timeEntry: savedEntry,
         activeTimer: savedTimer,
-      } = await stopActiveTimerAction(Date.now())
+      } = await queueTimerAction(() => stopActiveTimerAction(stoppedAt))
 
       setTimer(normalizeActiveTimer(savedTimer))
       broadcastTimerChanged()

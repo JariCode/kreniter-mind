@@ -58,6 +58,10 @@ function NotificationsProvider({ children }) {
   // (marking read). A read only shows its result when nothing newer has
   // started meanwhile, so a stale list cannot mark read items unread again.
   const changeCountRef = useRef(0)
+  // Grows whenever the user marks notifications read. An unread count from
+  // the server is only shown when no marking has started since it was
+  // asked for, so an older count cannot replace a newer one.
+  const markCountRef = useRef(0)
 
   useEffect(() => {
     enabledRef.current = enabled
@@ -81,6 +85,7 @@ function NotificationsProvider({ children }) {
 
   const loadNotifications = useCallback(async () => {
     const readCount = ++changeCountRef.current
+    const marks = markCountRef.current
 
     try {
       const result = await getNotifications()
@@ -90,7 +95,11 @@ function NotificationsProvider({ children }) {
       }
 
       setNotifications(result.notifications)
-      setUnreadCount(result.unreadCount)
+
+      if (markCountRef.current === marks) {
+        setUnreadCount(result.unreadCount)
+      }
+
       setListError('')
     } catch (error) {
       console.error('Failed to load notifications:', error)
@@ -104,6 +113,7 @@ function NotificationsProvider({ children }) {
   const markRead = useCallback(
     async (ids) => {
       changeCountRef.current += 1
+      const marks = ++markCountRef.current
 
       const readAt = new Date().toISOString()
       const idSet = new Set(ids)
@@ -117,7 +127,10 @@ function NotificationsProvider({ children }) {
       try {
         const result = await markNotificationsRead(ids)
 
-        setUnreadCount(result.unreadCount)
+        if (markCountRef.current === marks) {
+          setUnreadCount(result.unreadCount)
+        }
+
         broadcastChanged()
       } catch (error) {
         console.error('Failed to mark notifications read:', error)
@@ -129,6 +142,7 @@ function NotificationsProvider({ children }) {
 
   const markAllRead = useCallback(async () => {
     changeCountRef.current += 1
+    const marks = ++markCountRef.current
 
     const readAt = new Date().toISOString()
 
@@ -140,7 +154,10 @@ function NotificationsProvider({ children }) {
     try {
       const result = await markAllNotificationsRead()
 
-      setUnreadCount(result.unreadCount)
+      if (markCountRef.current === marks) {
+        setUnreadCount(result.unreadCount)
+      }
+
       broadcastChanged()
     } catch (error) {
       console.error('Failed to mark notifications read:', error)
@@ -155,6 +172,7 @@ function NotificationsProvider({ children }) {
     }
 
     checkingRef.current = true
+    const marks = markCountRef.current
 
     try {
       const { created, unreadCount: nextUnreadCount } =
@@ -165,7 +183,10 @@ function NotificationsProvider({ children }) {
         return
       }
 
-      setUnreadCount(nextUnreadCount)
+      // Counted before a marking the user made meanwhile
+      if (markCountRef.current === marks) {
+        setUnreadCount(nextUnreadCount)
+      }
 
       if (created.length === 0) {
         return
@@ -208,12 +229,17 @@ function NotificationsProvider({ children }) {
 
     let cancelled = false
     const readCount = ++changeCountRef.current
+    const marks = markCountRef.current
 
     getNotifications()
       .then((result) => {
         if (!cancelled && changeCountRef.current === readCount) {
           setNotifications(result.notifications)
-          setUnreadCount(result.unreadCount)
+
+          if (markCountRef.current === marks) {
+            setUnreadCount(result.unreadCount)
+          }
+
           setListError('')
         }
       })
