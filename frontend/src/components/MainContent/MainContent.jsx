@@ -290,9 +290,17 @@ function MainContent({
       return
     }
 
+    // Only the latest load is shown, so an answer from an earlier visit
+    // cannot bring back a project choice changed in Time since
+    let ignore = false
+
     async function loadTimeSelection() {
       try {
         const data = await getTimeView()
+
+        if (ignore) {
+          return
+        }
 
         setTimeProjectId(
           data?.selectedProjectId
@@ -308,6 +316,10 @@ function MainContent({
     }
 
     loadTimeSelection()
+
+    return () => {
+      ignore = true
+    }
   }, [activeView])
 
   useEffect(() => {
