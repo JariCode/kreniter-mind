@@ -63,6 +63,7 @@ function Reports() {
     getTaskColumn,
     getTaskCategory,
     refreshColumns,
+    loading: columnsLoading,
   } = useBoardColumns()
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
@@ -271,7 +272,9 @@ function Reports() {
     }, 0)
   }
 
-  if (loading) {
+  // The task overview and completed counts come from the columns, so the
+  // page waits for them too instead of saying the project has none
+  if (loading || columnsLoading) {
     return (
       <main className="reports-page">
         <div className="reports-loading">

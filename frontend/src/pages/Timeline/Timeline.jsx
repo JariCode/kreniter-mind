@@ -69,8 +69,12 @@ function Timeline() {
   // A task's status is its board column: its row and bar show the
   // column's name and color. The status-* class (from the column's group)
   // is only the fallback color for a task without a column.
-  const { getTaskColumn, getTaskCategory, refreshColumns } =
-    useBoardColumns()
+  const {
+    getTaskColumn,
+    getTaskCategory,
+    refreshColumns,
+    loading: columnsLoading,
+  } = useBoardColumns()
   const [tasks, setTasks] = useState([])
   const [projects, setProjects] = useState([])
   const [timeEntries, setTimeEntries] = useState([])
@@ -79,6 +83,9 @@ function Timeline() {
   const [timelineLoaded, setTimelineLoaded] =
     useState(false)
   const [loading, setLoading] = useState(true)
+  // The rows show each task's column, so they wait for the columns too
+  // instead of showing every task without one
+  const viewLoading = loading || columnsLoading
   const [error, setError] = useState('')
   const [hoveredTooltip, setHoveredTooltip] =
     useState(null)
@@ -681,7 +688,7 @@ function Timeline() {
         </div>
       </section>
 
-      {loading && (
+      {viewLoading && (
         <section className="timeline-panel">
           <div className="timeline-empty">
             Loading timeline...
@@ -689,7 +696,7 @@ function Timeline() {
         </section>
       )}
 
-      {!loading && error && (
+      {!viewLoading && error && (
         <section className="timeline-panel">
           <div className="timeline-error">
             {error}
@@ -697,7 +704,7 @@ function Timeline() {
         </section>
       )}
 
-      {!loading &&
+      {!viewLoading &&
         !error &&
         projects.length === 0 && (
           <section className="timeline-panel">
@@ -708,7 +715,7 @@ function Timeline() {
           </section>
         )}
 
-      {!loading &&
+      {!viewLoading &&
         !error &&
         projects.length > 0 &&
         projectTasks.length === 0 && (
@@ -719,7 +726,7 @@ function Timeline() {
           </section>
         )}
 
-      {!loading &&
+      {!viewLoading &&
         !error &&
         projectTasks.length > 0 &&
         timelineTasks.length === 0 && (
@@ -731,7 +738,7 @@ function Timeline() {
           </section>
         )}
 
-      {!loading &&
+      {!viewLoading &&
         !error &&
         timelineTasks.length > 0 && (
           <section className="timeline-panel">

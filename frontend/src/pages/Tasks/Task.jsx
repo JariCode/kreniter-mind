@@ -127,6 +127,7 @@ function Task() {
     updateColumn,
     reorderColumns,
     deleteColumn,
+    loading: columnsLoading,
   } = useBoardColumns()
 
   const [tasks, setTasks] = useState([])
@@ -1856,7 +1857,13 @@ function Task() {
           </div>
         )}
 
-        {boardColumns.length === 0 ? (
+        {/* Until the columns have loaded, the board's emptiness is not
+            known yet: no "No columns yet" or default columns offer */}
+        {columnsLoading ? (
+          <div className="tasks-loading">
+            Loading tasks...
+          </div>
+        ) : boardColumns.length === 0 ? (
           <div className="tasks-empty tasks-board-empty">
             <h3>No columns yet</h3>
 

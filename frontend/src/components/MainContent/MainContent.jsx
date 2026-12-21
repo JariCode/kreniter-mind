@@ -56,8 +56,12 @@ function MainContent({
 
   // A task's status is its board column; whether it is open, in progress
   // or completed comes from the column's group.
-  const { getTaskColumn, getTaskCategory, refreshColumns } =
-    useBoardColumns()
+  const {
+    getTaskColumn,
+    getTaskCategory,
+    refreshColumns,
+    loading: columnsLoading,
+  } = useBoardColumns()
 
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
@@ -75,6 +79,9 @@ function MainContent({
   const [tasksError, setTasksError] = useState('')
   const [timeEntriesError, setTimeEntriesError] = useState('')
   const [notesError, setNotesError] = useState('')
+  // A task's status comes from its column, so the widgets that show it
+  // wait for the columns too instead of showing every task without one
+  const taskStatusLoading = tasksLoading || columnsLoading
 
   const [aiChatOpen, setAiChatOpen] = useState(false)
   const [aiConversation, setAiConversation] = useState(null)
@@ -1069,7 +1076,7 @@ function MainContent({
               <div className="dashboard-task-summary">
                 <div className="dashboard-task-count">
                   <strong>
-                    {tasksLoading
+                    {taskStatusLoading
                       ? '...'
                       : openTasks}
                   </strong>
@@ -1096,7 +1103,7 @@ function MainContent({
               </div>
 
               <div className="project-list">
-                {!tasksLoading &&
+                {!taskStatusLoading &&
                   !tasksError &&
                   activeTasks.map((task) => (
                     <div
@@ -1446,20 +1453,20 @@ function MainContent({
                   overflow: 'hidden',
                 }}
               >
-                {tasksLoading && (
+                {taskStatusLoading && (
                   <p>
                     Loading timeline...
                   </p>
                 )}
 
-                {!tasksLoading &&
+                {!taskStatusLoading &&
                   timelineTasks.length === 0 && (
                     <p>
                       No dated tasks in this project.
                     </p>
                   )}
 
-                {!tasksLoading &&
+                {!taskStatusLoading &&
                   timelineTasks.map((task) => {
                     const startDate =
                       task.startDate ||
