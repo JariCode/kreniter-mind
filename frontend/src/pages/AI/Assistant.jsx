@@ -68,6 +68,18 @@ function Assistant() {
   const audioChunksRef = useRef([])
   const fileInputRef = useRef(null)
   const textareaRef = useRef(null)
+  // The conversation on screen, so an answer is only shown in the
+  // conversation it was asked in
+  const activeConversationIdRef = useRef('')
+  // Grows with every conversation load and switch; a load only shows its
+  // result when it is still the latest
+  const loadRequestRef = useRef(0)
+
+  useEffect(() => {
+    activeConversationIdRef.current = activeConversation?._id
+      ? String(activeConversation._id)
+      : ''
+  }, [activeConversation])
 
   // Only the latest load is shown, so a stale answer cannot switch back to
   // the first conversation after the user has opened another one
@@ -172,6 +184,8 @@ function Assistant() {
   }, [sending, transcribing, activeConversation])
 
   async function loadConversation(conversationId) {
+    const request = ++loadRequestRef.current
+
     try {
       setMessagesLoading(true)
       setError('')
@@ -180,19 +194,33 @@ function Assistant() {
         conversationId
       )
 
+      if (loadRequestRef.current !== request) {
+        return
+      }
+
       isConversationSwitchRef.current = true
       setActiveConversation(data.conversation)
       setMessages(data.messages)
       setPendingActions(data.pendingActions || [])
       setConversationsOpen(false)
     } catch (error) {
-      setError(error.message)
+      if (loadRequestRef.current === request) {
+        setError(error.message)
+      }
     } finally {
-      setMessagesLoading(false)
+      if (loadRequestRef.current === request) {
+        setMessagesLoading(false)
+      }
     }
   }
 
   async function handleNewConversation() {
+    // Not before the conversations have loaded: the first load would then
+    // switch away from the new conversation
+    if (loading) {
+      return
+    }
+
     try {
       setError('')
 
@@ -204,6 +232,9 @@ function Assistant() {
         ...current,
       ])
 
+      // A conversation load still on its way must not replace this one
+      loadRequestRef.current += 1
+      setMessagesLoading(false)
       isConversationSwitchRef.current = true
       setActiveConversation(conversation)
       setMessages([])
@@ -239,6 +270,8 @@ function Assistant() {
             remaining[0]._id
           )
         } else {
+          loadRequestRef.current += 1
+          setMessagesLoading(false)
           isConversationSwitchRef.current = true
           setActiveConversation(null)
           setMessages([])
@@ -375,7 +408,10 @@ function Assistant() {
     if (
       (!content && !attachedFile) ||
       sending ||
-      transcribing
+      transcribing ||
+      // Not before the conversations have loaded: the first load would
+      // then switch away from the conversation the message goes to
+      loading
     ) {
       return
     }
@@ -395,6 +431,9 @@ function Assistant() {
           ...current,
         ])
 
+        // A conversation load still on its way must not replace this one
+        loadRequestRef.current += 1
+        setMessagesLoading(false)
         setActiveConversation(conversation)
       }
 
@@ -430,16 +469,28 @@ function Assistant() {
       const assistantMessage =
         data.assistantMessage
 
-      setMessages((current) => [
-        ...current.filter(
-          (message) =>
-            message._id !== userMessage._id
-        ),
-        data.userMessage,
-        assistantMessage,
-      ])
+      // The user may have opened another conversation meanwhile. The
+      // server has saved the answer in its own conversation, so it is
+      // only shown when that conversation is still on screen.
+      const stillOpen =
+        activeConversationIdRef.current === String(conversation._id)
 
-      if (data.pendingActions?.length > 0) {
+      if (stillOpen) {
+        setMessages((current) => [
+          ...current.filter(
+            (message) =>
+              message._id !== userMessage._id &&
+              // Already there when the conversation was opened again
+              // after the server saved the message
+              message._id !== data.userMessage?._id &&
+              message._id !== assistantMessage?._id
+          ),
+          data.userMessage,
+          assistantMessage,
+        ])
+      }
+
+      if (stillOpen && data.pendingActions?.length > 0) {
         setPendingActions((current) => [
           ...current,
           ...data.pendingActions,
@@ -717,6 +768,7 @@ function Assistant() {
           type="button"
           className="assistant-new-button"
           onClick={handleNewConversation}
+          disabled={loading}
         >
           <span>+</span>
           New conversation
@@ -1091,6 +1143,7 @@ function Assistant() {
                   sending ||
                   recording ||
                   transcribing ||
+                  loading ||
                   (!input.trim() && !attachedFile)
                 }
                 aria-label="Send message"
