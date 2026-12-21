@@ -334,10 +334,19 @@ function MainContent({
     refreshTimeEntries()
   }, [timeEntriesVersion])
 
+  // Only the latest load is used: StrictMode runs the effect twice in
+  // development. layoutLoaded is set by that load too, so the save effect
+  // below cannot store the default layout before the saved one arrives.
   useEffect(() => {
+    let ignore = false
+
     async function loadDashboardLayout() {
       try {
         const data = await getDashboardLayout()
+
+        if (ignore) {
+          return
+        }
 
         if (Array.isArray(data.widgets)) {
           setWidgets(
@@ -352,11 +361,17 @@ function MainContent({
           error
         )
       } finally {
-        setLayoutLoaded(true)
+        if (!ignore) {
+          setLayoutLoaded(true)
+        }
       }
     }
 
     loadDashboardLayout()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   useEffect(() => {
@@ -1959,15 +1974,19 @@ function MainContent({
         </div>
       </section>
 
+      {/* Layout changes wait for the saved layout, so a change is not
+          mixed with the load or an incomplete layout saved */}
       <DashboardGrid
         widgets={dashboardWidgets}
         onRemoveWidget={removeWidget}
         onMoveWidget={moveWidget}
+        disabled={!layoutLoaded}
       />
 
       <WidgetLibrary
         availableWidgets={availableWidgets}
         onAddWidget={addWidget}
+        disabled={!layoutLoaded}
       />
 
       <section className="dashboard-bottom">

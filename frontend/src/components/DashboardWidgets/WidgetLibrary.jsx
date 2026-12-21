@@ -3,6 +3,8 @@ import './WidgetLibrary.css'
 function WidgetLibrary({
   availableWidgets,
   onAddWidget,
+  // While true, no widget can be added
+  disabled = false,
 }) {
   if (availableWidgets.length === 0) {
     return null
@@ -26,6 +28,7 @@ function WidgetLibrary({
             key={widget.type}
             className="widget-library-item"
             type="button"
+            disabled={disabled}
             onClick={() => onAddWidget(widget.type)}
           >
             <span className="widget-library-icon">

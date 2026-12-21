@@ -5,6 +5,7 @@ function Widget({
   onRemove,
   onDragStart,
   onDrop,
+  disabled = false,
 }) {
   function handleDragStart(event) {
     onDragStart(event, widget.id)
@@ -25,7 +26,7 @@ function Widget({
               ? 'widget-third'
               : 'widget-stat'
       }`}
-      draggable
+      draggable={!disabled}
       onDragStart={handleDragStart}
       onDrop={handleDrop}
     >
@@ -46,6 +47,7 @@ function Widget({
           <button
             className="widget-remove"
             type="button"
+            disabled={disabled}
             onClick={() => onRemove(widget.id)}
             aria-label={`Remove ${widget.title}`}
           >

@@ -5,8 +5,15 @@ function DashboardGrid({
   widgets,
   onRemoveWidget,
   onMoveWidget,
+  // While true, widgets cannot be moved or removed
+  disabled = false,
 }) {
   function handleDragStart(event, widgetId) {
+    if (disabled) {
+      event.preventDefault()
+      return
+    }
+
     event.dataTransfer.setData('text/plain', widgetId)
     event.dataTransfer.effectAllowed = 'move'
   }
@@ -21,7 +28,11 @@ function DashboardGrid({
 
     const draggedWidgetId = event.dataTransfer.getData('text/plain')
 
-    if (!draggedWidgetId || draggedWidgetId === targetWidgetId) {
+    if (
+      disabled ||
+      !draggedWidgetId ||
+      draggedWidgetId === targetWidgetId
+    ) {
       return
     }
 
@@ -40,6 +51,7 @@ function DashboardGrid({
           onRemove={onRemoveWidget}
           onDragStart={handleDragStart}
           onDrop={handleDrop}
+          disabled={disabled}
         />
       ))}
     </section>
