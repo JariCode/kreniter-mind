@@ -12,9 +12,21 @@ function FileTree({ projectId, activePath, onOpenFile, onSummary, refreshKey }) 
   const [directories, setDirectories] = useState({})
   const [expanded, setExpanded] = useState(() => new Set())
   const projectRef = useRef(projectId)
+  // Grows when the tree starts again (a new project or a refresh), so a
+  // directory read from before cannot fill the new tree
+  const treeVersionRef = useRef(0)
 
   const loadDirectory = useCallback(
     async (path) => {
+      const treeVersion = treeVersionRef.current
+
+      function isStale() {
+        return (
+          projectRef.current !== projectId ||
+          treeVersionRef.current !== treeVersion
+        )
+      }
+
       setDirectories((current) => ({
         ...current,
         [path]: { ...current[path], loading: true, error: '' },
@@ -23,7 +35,7 @@ function FileTree({ projectId, activePath, onOpenFile, onSummary, refreshKey }) 
       try {
         const data = await getRepoTree(projectId, path)
 
-        if (projectRef.current !== projectId) {
+        if (isStale()) {
           return
         }
 
@@ -42,7 +54,7 @@ function FileTree({ projectId, activePath, onOpenFile, onSummary, refreshKey }) 
           },
         }))
       } catch (error) {
-        if (projectRef.current !== projectId) {
+        if (isStale()) {
           return
         }
 
@@ -58,6 +70,7 @@ function FileTree({ projectId, activePath, onOpenFile, onSummary, refreshKey }) 
   // A new project or a refresh starts again from the root
   useEffect(() => {
     projectRef.current = projectId
+    treeVersionRef.current += 1
     setDirectories({})
     setExpanded(new Set())
 
