@@ -190,9 +190,20 @@ function Task() {
   }
 
   // The first load. The error is still empty then, so there is nothing to
-  // clear before loading.
+  // clear before loading. Only the latest load is shown, so a stale answer
+  // cannot bring back an old project choice that then gets saved.
   useEffect(() => {
-    fetchTaskData().then(showTaskData)
+    let ignore = false
+
+    fetchTaskData().then((result) => {
+      if (!ignore) {
+        showTaskData(result)
+      }
+    })
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   // Columns are re-read whenever the Tasks view opens, since another view
@@ -218,10 +229,17 @@ function Task() {
       return
     }
 
+    // Only the latest refresh is shown, so an older answer cannot replace
+    // newer time entries
+    let ignore = false
+
     async function refreshTimeEntries() {
       try {
         const data = await getTimeEntries()
-        setTimeEntries(data)
+
+        if (!ignore) {
+          setTimeEntries(data)
+        }
       } catch (error) {
         console.error(
           'Failed to refresh time entries:',
@@ -231,6 +249,10 @@ function Task() {
     }
 
     refreshTimeEntries()
+
+    return () => {
+      ignore = true
+    }
   }, [timeEntriesVersion])
 
   // Close the delete dialog on Escape, following the same condition as the overlay click.

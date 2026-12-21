@@ -77,7 +77,12 @@ function Reports() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Only the latest load is shown: StrictMode runs the effect twice in
+  // development, and a stale answer would bring back an old project choice
+  // that then gets saved.
   useEffect(() => {
+    let ignore = false
+
     async function loadData() {
       try {
         setLoading(true)
@@ -96,6 +101,10 @@ function Reports() {
           getNotes(),
           getReportsView(),
         ])
+
+        if (ignore) {
+          return
+        }
 
         setProjects(projectsData)
         setTasks(tasksData)
@@ -126,13 +135,21 @@ function Reports() {
 
         setReportsViewLoaded(true)
       } catch (error) {
-        setError(error.message)
+        if (!ignore) {
+          setError(error.message)
+        }
       } finally {
-        setLoading(false)
+        if (!ignore) {
+          setLoading(false)
+        }
       }
     }
 
     loadData()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   // Columns may have changed in another view since the app loaded them.

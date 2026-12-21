@@ -33,7 +33,12 @@ function Time() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // Only the latest load is shown: StrictMode runs the effect twice in
+  // development, and a stale answer would bring back an old project choice
+  // that then gets saved.
   useEffect(() => {
+    let ignore = false
+
     async function loadData() {
       try {
         setLoading(true)
@@ -50,6 +55,10 @@ function Time() {
           getTimeEntries(),
           getTimeView(),
         ])
+
+        if (ignore) {
+          return
+        }
 
         setTasks(tasksData)
         setProjects(projectsData)
@@ -74,13 +83,21 @@ function Time() {
 
         setTimeViewLoaded(true)
       } catch (error) {
-        setError(error.message)
+        if (!ignore) {
+          setError(error.message)
+        }
       } finally {
-        setLoading(false)
+        if (!ignore) {
+          setLoading(false)
+        }
       }
     }
 
     loadData()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   useEffect(() => {

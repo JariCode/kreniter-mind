@@ -188,6 +188,10 @@ function MainContent({
       return
     }
 
+    // Only the latest refresh is shown, so an answer from an earlier visit
+    // cannot replace newer data
+    let ignore = false
+
     async function refreshDashboardData() {
       try {
         const [
@@ -201,6 +205,10 @@ function MainContent({
           getTimeEntries(),
           getNotes(),
         ])
+
+        if (ignore) {
+          return
+        }
 
         setProjects(projectsData)
         setTasks(tasksData)
@@ -219,6 +227,10 @@ function MainContent({
     }
 
     refreshDashboardData()
+
+    return () => {
+      ignore = true
+    }
   }, [activeView])
 
   // Columns may have changed in another view (or through the AI
@@ -241,9 +253,17 @@ function MainContent({
       return
     }
 
+    // Only the latest load is shown, so an answer from an earlier visit
+    // cannot bring back a project choice changed in the Timeline since
+    let ignore = false
+
     async function loadTimelineSelection() {
       try {
         const data = await getTimeline()
+
+        if (ignore) {
+          return
+        }
 
         setTimelineProjectId(
           data?.selectedProjectId
@@ -259,6 +279,10 @@ function MainContent({
     }
 
     loadTimelineSelection()
+
+    return () => {
+      ignore = true
+    }
   }, [activeView])
 
   useEffect(() => {

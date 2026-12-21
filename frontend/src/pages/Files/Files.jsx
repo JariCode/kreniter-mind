@@ -80,7 +80,9 @@ function Files() {
 
   // A new function only when the project or the open folder changes, so
   // the effect below loads the folder exactly when it did before
-  const loadCurrentFolder = useCallback(async () => {
+  // isStale tells the load from the effect below that a newer load has
+  // started, so its answer is not shown in place of the newer folder
+  const loadCurrentFolder = useCallback(async (isStale = () => false) => {
     try {
       setLoading(true)
       setError('')
@@ -90,19 +92,37 @@ function Files() {
         getFiles(projectValue, currentFolderId),
       ])
 
+      if (isStale()) {
+        return
+      }
+
       setFolders(folderData)
       setFiles(fileData)
     } catch (error) {
+      if (isStale()) {
+        return
+      }
+
       setError(error.message || 'Failed to load files.')
       setFolders([])
       setFiles([])
     } finally {
-      setLoading(false)
+      if (!isStale()) {
+        setLoading(false)
+      }
     }
   }, [projectValue, currentFolderId])
 
+  // Only the latest load is shown, so a stale answer cannot replace the
+  // project the user has chosen meanwhile
   useEffect(() => {
-    loadProjects()
+    let ignore = false
+
+    loadProjects(() => ignore)
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   useEffect(() => {
@@ -118,7 +138,13 @@ function Files() {
       return
     }
 
-    loadCurrentFolder()
+    let ignore = false
+
+    loadCurrentFolder(() => ignore)
+
+    return () => {
+      ignore = true
+    }
   }, [selectedProjectId, loadCurrentFolder])
 
   useEffect(() => {
@@ -174,7 +200,7 @@ function Files() {
     }
   }, [dialog, movingFile, editorFile, previewFile, editorSaving])
 
-  async function loadProjects() {
+  async function loadProjects(isStale) {
     try {
       const [data, filesView] = await Promise.all([
         getProjects(),
@@ -185,6 +211,11 @@ function Files() {
           return null
         }),
       ])
+
+      if (isStale()) {
+        return
+      }
+
       setProjects(data)
 
       const savedProjectId = filesView?.selectedProjectId
@@ -204,7 +235,9 @@ function Files() {
         setSelectedProjectId(NO_PROJECT)
       }
     } catch (error) {
-      setError(error.message || 'Failed to load projects.')
+      if (!isStale()) {
+        setError(error.message || 'Failed to load projects.')
+      }
     }
   }
 

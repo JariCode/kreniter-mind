@@ -104,9 +104,21 @@ function Timeline() {
   }
 
   // Loaded once when the view opens. The error is still empty then, so
-  // there is nothing to clear before loading.
+  // there is nothing to clear before loading. Only the latest load is
+  // shown: StrictMode runs the effect twice in development, and a stale
+  // answer would bring back an old project choice that then gets saved.
   useEffect(() => {
-    fetchTimelineData().then(showTimelineData)
+    let ignore = false
+
+    fetchTimelineData().then((result) => {
+      if (!ignore) {
+        showTimelineData(result)
+      }
+    })
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   // Columns may have changed in another view since the app loaded them.

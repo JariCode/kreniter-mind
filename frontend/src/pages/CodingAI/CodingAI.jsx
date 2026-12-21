@@ -193,10 +193,18 @@ function CodingAI() {
     [loadConversation]
   )
 
+  // Only the latest load is shown, so a stale answer cannot switch back to
+  // the first project after the user has chosen another one
   useEffect(() => {
+    let ignore = false
+
     async function loadProjects() {
       try {
         const data = await getCodingProjects()
+
+        if (ignore) {
+          return
+        }
 
         setProjects(data)
 
@@ -208,13 +216,21 @@ function CodingAI() {
           await loadProjectConversations(firstSupported._id)
         }
       } catch (loadError) {
-        setError(loadError.message)
+        if (!ignore) {
+          setError(loadError.message)
+        }
       } finally {
-        setProjectsLoading(false)
+        if (!ignore) {
+          setProjectsLoading(false)
+        }
       }
     }
 
     loadProjects()
+
+    return () => {
+      ignore = true
+    }
   }, [loadProjectConversations])
 
   useEffect(() => {

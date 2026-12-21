@@ -69,10 +69,18 @@ function Assistant() {
   const fileInputRef = useRef(null)
   const textareaRef = useRef(null)
 
+  // Only the latest load is shown, so a stale answer cannot switch back to
+  // the first conversation after the user has opened another one
   useEffect(() => {
+    let ignore = false
+
     async function loadConversations() {
       try {
         const data = await getConversations()
+
+        if (ignore) {
+          return
+        }
 
         setConversations(data)
 
@@ -80,13 +88,21 @@ function Assistant() {
           await loadConversation(data[0]._id)
         }
       } catch (error) {
-        setError(error.message)
+        if (!ignore) {
+          setError(error.message)
+        }
       } finally {
-        setLoading(false)
+        if (!ignore) {
+          setLoading(false)
+        }
       }
     }
 
     loadConversations()
+
+    return () => {
+      ignore = true
+    }
   }, [])
 
   // Jumps to the bottom of the message list instantly, before the browser
