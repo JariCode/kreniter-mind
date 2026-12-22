@@ -17,6 +17,7 @@ import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
 import ColumnSettingsDialog from '../../components/BoardColumns/ColumnSettingsDialog'
 import ColumnDeleteDialog from '../../components/BoardColumns/ColumnDeleteDialog'
 import BoardColumnsManager from '../../components/BoardColumns/BoardColumnsManager'
+import ColumnsLoadError from '../../components/BoardColumns/ColumnsLoadError'
 import { formatTimerTime } from '../../utils/formatTimerTime'
 import { resolveTaskStatusDates } from '../../utils/taskStatusDates'
 import { taskCategoryLabel } from '../../utils/taskCategories'
@@ -128,6 +129,7 @@ function Task() {
     reorderColumns,
     deleteColumn,
     loading: columnsLoading,
+    error: columnsError,
   } = useBoardColumns()
 
   const [tasks, setTasks] = useState([])
@@ -1858,11 +1860,14 @@ function Task() {
         )}
 
         {/* Until the columns have loaded, the board's emptiness is not
-            known yet: no "No columns yet" or default columns offer */}
+            known yet: no "No columns yet" or default columns offer.
+            Neither when loading them failed: then an error and a retry */}
         {columnsLoading ? (
           <div className="tasks-loading">
             Loading tasks...
           </div>
+        ) : boardColumns.length === 0 && columnsError ? (
+          <ColumnsLoadError className="tasks-error" />
         ) : boardColumns.length === 0 ? (
           <div className="tasks-empty tasks-board-empty">
             <h3>No columns yet</h3>

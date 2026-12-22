@@ -34,6 +34,7 @@ import { COLUMN_ACTION_TYPES } from '../../utils/taskCategories'
 import AssistantMarkdown from '../AI/AssistantMarkdown'
 import ActionConfirmCard from '../AI/ActionConfirmCard'
 import { useBoardColumns } from '../BoardColumns/useBoardColumns'
+import ColumnsLoadError from '../BoardColumns/ColumnsLoadError'
 import './MainContent.css'
 import '../TimeTracker/TimeTracker.css'
 
@@ -61,6 +62,8 @@ function MainContent({
     getTaskCategory,
     refreshColumns,
     loading: columnsLoading,
+    error: columnsError,
+    columns,
   } = useBoardColumns()
 
   const [projects, setProjects] = useState([])
@@ -82,6 +85,9 @@ function MainContent({
   // A task's status comes from its column, so the widgets that show it
   // wait for the columns too instead of showing every task without one
   const taskStatusLoading = tasksLoading || columnsLoading
+  // Loading the columns failed and none are known: the widgets show an
+  // error and a retry instead of every task without a column
+  const columnsFailed = Boolean(columnsError) && columns.length === 0
 
   const [aiChatOpen, setAiChatOpen] = useState(false)
   const [aiConversation, setAiConversation] = useState(null)
@@ -1076,7 +1082,7 @@ function MainContent({
               <div className="dashboard-task-summary">
                 <div className="dashboard-task-count">
                   <strong>
-                    {taskStatusLoading
+                    {taskStatusLoading || columnsFailed
                       ? '...'
                       : openTasks}
                   </strong>
@@ -1103,8 +1109,13 @@ function MainContent({
               </div>
 
               <div className="project-list">
+                {!taskStatusLoading && columnsFailed && (
+                  <ColumnsLoadError className="time-tracker-error" />
+                )}
+
                 {!taskStatusLoading &&
                   !tasksError &&
+                  !columnsFailed &&
                   activeTasks.map((task) => (
                     <div
                       className="project-item"
@@ -1459,7 +1470,12 @@ function MainContent({
                   </p>
                 )}
 
+                {!taskStatusLoading && columnsFailed && (
+                  <ColumnsLoadError className="time-tracker-error" />
+                )}
+
                 {!taskStatusLoading &&
+                  !columnsFailed &&
                   timelineTasks.length === 0 && (
                     <p>
                       No dated tasks in this project.
@@ -1467,6 +1483,7 @@ function MainContent({
                   )}
 
                 {!taskStatusLoading &&
+                  !columnsFailed &&
                   timelineTasks.map((task) => {
                     const startDate =
                       task.startDate ||

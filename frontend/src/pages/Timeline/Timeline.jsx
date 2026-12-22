@@ -6,6 +6,7 @@ import { getTimeline, saveTimeline } from '../../api/timeline'
 import HoverTooltip from '../../components/Tooltip/HoverTooltip'
 import { getTooltipPosition } from '../../components/Tooltip/tooltipPosition'
 import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
+import ColumnsLoadError from '../../components/BoardColumns/ColumnsLoadError'
 import './Timeline.css'
 
 const DAY_WIDTH = 64
@@ -74,7 +75,12 @@ function Timeline() {
     getTaskCategory,
     refreshColumns,
     loading: columnsLoading,
+    error: columnsError,
+    columns,
   } = useBoardColumns()
+  // Loading the columns failed and none are known: an error and a retry
+  // instead of rows that show every task without a column
+  const columnsFailed = Boolean(columnsError) && columns.length === 0
   const [tasks, setTasks] = useState([])
   const [projects, setProjects] = useState([])
   const [timeEntries, setTimeEntries] = useState([])
@@ -704,8 +710,15 @@ function Timeline() {
         </section>
       )}
 
+      {!viewLoading && !error && columnsFailed && (
+        <section className="timeline-panel">
+          <ColumnsLoadError className="timeline-error" />
+        </section>
+      )}
+
       {!viewLoading &&
         !error &&
+        !columnsFailed &&
         projects.length === 0 && (
           <section className="timeline-panel">
             <div className="timeline-empty">
@@ -717,6 +730,7 @@ function Timeline() {
 
       {!viewLoading &&
         !error &&
+        !columnsFailed &&
         projects.length > 0 &&
         projectTasks.length === 0 && (
           <section className="timeline-panel">
@@ -728,6 +742,7 @@ function Timeline() {
 
       {!viewLoading &&
         !error &&
+        !columnsFailed &&
         projectTasks.length > 0 &&
         timelineTasks.length === 0 && (
           <section className="timeline-panel">
@@ -740,6 +755,7 @@ function Timeline() {
 
       {!viewLoading &&
         !error &&
+        !columnsFailed &&
         timelineTasks.length > 0 && (
           <section className="timeline-panel">
             <div className="timeline-scroll">

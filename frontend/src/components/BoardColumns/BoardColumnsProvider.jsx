@@ -34,11 +34,16 @@ function BoardColumnsProvider({ children }) {
   // shows its result when nothing newer has started meanwhile, so a stale
   // read cannot undo a newer read or the user's change.
   const changeCountRef = useRef(0)
+  // Grows at the start of every read. Loading ends when the latest read
+  // has finished or failed, also when a column change made its result
+  // stale, so a skipped read cannot end loading before the latest one.
+  const readCountRef = useRef(0)
   // The number of updates asked for each column, by column id
   const columnUpdatesRef = useRef(new Map())
 
   const refreshColumns = useCallback(async () => {
     const readCount = ++changeCountRef.current
+    const read = ++readCountRef.current
 
     try {
       const data = await getBoardColumns()
@@ -56,7 +61,9 @@ function BoardColumnsProvider({ children }) {
 
       throw refreshError
     } finally {
-      setLoading(false)
+      if (readCountRef.current === read) {
+        setLoading(false)
+      }
     }
   }, [])
 
@@ -65,6 +72,7 @@ function BoardColumnsProvider({ children }) {
   useEffect(() => {
     let cancelled = false
     const readCount = ++changeCountRef.current
+    const read = ++readCountRef.current
 
     getBoardColumns()
       .then((data) => {
@@ -81,7 +89,7 @@ function BoardColumnsProvider({ children }) {
         }
       })
       .finally(() => {
-        if (!cancelled) {
+        if (!cancelled && readCountRef.current === read) {
           setLoading(false)
         }
       })

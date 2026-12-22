@@ -8,6 +8,7 @@ import {
   saveReportsView,
 } from '../../api/reportsView'
 import { useBoardColumns } from '../../components/BoardColumns/useBoardColumns'
+import ColumnsLoadError from '../../components/BoardColumns/ColumnsLoadError'
 import './Reports.css'
 
 function formatDuration(minutes) {
@@ -64,7 +65,12 @@ function Reports() {
     getTaskCategory,
     refreshColumns,
     loading: columnsLoading,
+    error: columnsError,
+    columns,
   } = useBoardColumns()
+  // Loading the columns failed and none are known: an error and a retry
+  // instead of a report that says the project has no columns
+  const columnsFailed = Boolean(columnsError) && columns.length === 0
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
   const [timeEntries, setTimeEntries] = useState([])
@@ -361,7 +367,9 @@ function Reports() {
         </div>
       )}
 
-      {!selectedProject ? (
+      {columnsFailed ? (
+        <ColumnsLoadError className="reports-error" />
+      ) : !selectedProject ? (
         <section className="reports-empty">
           <h3>No project selected</h3>
           <p>
