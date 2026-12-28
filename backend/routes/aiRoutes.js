@@ -984,9 +984,24 @@ router.post(
       }
 
       if (!assistantContent) {
-        return res.status(502).json({
-          error: 'AI returned an empty response',
+        // Only the shape of the response is logged, never its content
+        console.error('OpenAI returned no text:', {
+          status: openAIData.status,
+          incomplete_details: openAIData.incomplete_details,
+          outputTypes: (openAIData.output || []).map(
+            (item) => item.type
+          ),
         })
+
+        if (context.createdActionIds.length === 0) {
+          return res.status(502).json({
+            error: 'AI returned an empty response',
+          })
+        }
+
+        // The proposed actions still need a message to be shown under
+        assistantContent =
+          'The suggestion is ready. Confirm or cancel it below.'
       }
 
       const assistantMessage =
