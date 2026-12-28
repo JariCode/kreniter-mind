@@ -41,7 +41,6 @@
 
 .settings-sections {
   max-width: 1100px;
-  margin-inline: auto;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: var(--color-surface);
