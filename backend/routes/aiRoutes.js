@@ -600,6 +600,10 @@ router.post(
 // The AI turn failed in a known way; the message is shown to the user
 class AiTurnError extends Error {}
 
+// The reply when the turn fails after an action has been proposed
+const SUGGESTION_AFTER_ERROR_MESSAGE =
+  'Something went wrong, but the suggestion is ready. Confirm or cancel it below.'
+
 // Send a message
 router.post(
   '/conversations/:conversationId/messages',
@@ -890,7 +894,8 @@ router.post(
             .map(
               (item) => item.text
             )
-            .join('') || ''
+            .join('')
+            .trim() || ''
 
         // The model is not given generate_image when image generation is
         // turned off, but never generate an image anyway
@@ -993,8 +998,7 @@ router.post(
         // The proposed actions still need a message to be shown under
         console.error('AI turn failed after a suggestion:', error)
 
-        assistantContent =
-          'Something went wrong, but the suggestion is ready. Confirm or cancel it below.'
+        assistantContent = SUGGESTION_AFTER_ERROR_MESSAGE
       }
 
       if (!assistantContent) {
@@ -1027,7 +1031,8 @@ router.post(
 
       // A generated image is kept with the reply, so it is still in the
       // conversation after a reload. If it cannot be saved, the reply is
-      // removed again rather than left saying "here is the image".
+      // removed again rather than left saying "here is the image" -- unless
+      // actions were proposed, which still need a message to be shown under.
       let assistantAttachments = []
 
       if (generatedImage) {
@@ -1044,8 +1049,15 @@ router.post(
 
           assistantAttachments = [toClientAttachment(saved)]
         } catch (error) {
-          await AIMessage.deleteOne({ _id: assistantMessage._id })
-          throw error
+          if (context.createdActionIds.length === 0) {
+            await AIMessage.deleteOne({ _id: assistantMessage._id })
+            throw error
+          }
+
+          console.error('AI turn failed after a suggestion:', error)
+
+          assistantMessage.content = SUGGESTION_AFTER_ERROR_MESSAGE
+          await assistantMessage.save()
         }
       }
 
@@ -1074,7 +1086,19 @@ router.post(
           ((content || '').trim() || attachmentUpload.name).slice(0, 60)
       }
 
-      await conversation.save()
+      try {
+        await conversation.save()
+      } catch (error) {
+        if (context.createdActionIds.length === 0) {
+          throw error
+        }
+
+        // The reply and its actions are already saved, so still show them
+        console.error(
+          'Failed to update the conversation after a suggestion:',
+          error
+        )
+      }
 
       res.json({
         userMessage: {
