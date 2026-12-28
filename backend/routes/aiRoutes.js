@@ -597,6 +597,9 @@ router.post(
   }
 )
 
+// The AI turn failed in a known way; the message is shown to the user
+class AiTurnError extends Error {}
+
 // Send a message
 router.post(
   '/conversations/:conversationId/messages',
@@ -776,158 +779,21 @@ router.post(
       let currentInput = input
       let openAIData
       let round = 0
-
-      while (true) {
-        round += 1
-
-        if (round > MAX_TOOL_ROUNDS) {
-          return res.status(502).json({
-            error:
-              'AI tool loop exceeded the maximum number of rounds',
-          })
-        }
-
-        const openAIResponse = await fetch(
-          openAIUrl,
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization:
-                `Bearer ${process.env.OPENAI_API_KEY}`,
-            },
-            body: JSON.stringify({
-              model:
-                process.env.OPENAI_MODEL ||
-                'gpt-5.6-terra',
-              instructions,
-              input: currentInput,
-              tools,
-              store: false,
-            }),
-          }
-        )
-
-        if (!openAIResponse.ok) {
-          const errorData =
-            await openAIResponse.text()
-
-          console.error(
-            'OpenAI API error:',
-            errorData
-          )
-
-          return res.status(502).json({
-            error: 'AI service error',
-          })
-        }
-
-        openAIData = await openAIResponse.json()
-
-        const readOnlyCalls = (
-          openAIData.output || []
-        ).filter(
-          (item) =>
-            item.type === 'function_call' &&
-            ASSISTANT_TOOL_NAMES.has(item.name)
-        )
-
-        if (readOnlyCalls.length === 0) {
-          break
-        }
-
-        currentInput = [
-          ...currentInput,
-          ...openAIData.output,
-        ]
-
-        for (const call of readOnlyCalls) {
-          // The model is not given these tools, but never run one anyway
-          const blockedMessage = toolBlockedMessage(
-            call.name,
-            capabilities
-          )
-
-          const result = blockedMessage
-            ? { error: blockedMessage }
-            : await executeAssistantTool(
-                call.name,
-                call.arguments,
-                context
-              )
-
-          // A tool that returns an image or a file (read_file) gives a
-          // list of content parts; every other result is JSON text. The
-          // content lives only in this request's input, never in the
-          // database or the logs.
-          currentInput.push({
-            type: 'function_call_output',
-            call_id: call.call_id,
-            output: result[MODEL_CONTENT] || JSON.stringify(result),
-          })
-        }
-      }
-
-      const imageFunctionCall =
-        openAIData.output?.find(
-          (item) =>
-            item.type === 'function_call' &&
-            item.name === 'generate_image'
-        )
-
-      let assistantContent =
-        openAIData.output
-          ?.flatMap(
-            (item) => item.content || []
-          )
-          .filter(
-            (item) =>
-              item.type === 'output_text'
-          )
-          .map(
-            (item) => item.text
-          )
-          .join('') || ''
-
+      let assistantContent = ''
       let generatedImage = null
 
-      // The model is not given generate_image when image generation is
-      // turned off, but never generate an image anyway
-      if (imageFunctionCall && !capabilities.imageGeneration) {
-        if (!assistantContent) {
-          assistantContent =
-            CAPABILITY_OFF_MESSAGES.imageGeneration
-        }
-      } else if (imageFunctionCall) {
-        let imagePrompt
+      try {
+        while (true) {
+          round += 1
 
-        try {
-          const argumentsData =
-            JSON.parse(
-              imageFunctionCall.arguments || '{}'
+          if (round > MAX_TOOL_ROUNDS) {
+            throw new AiTurnError(
+              'AI tool loop exceeded the maximum number of rounds'
             )
+          }
 
-          imagePrompt = argumentsData.prompt
-        } catch (error) {
-          console.error(
-            'Invalid image function arguments:',
-            error
-          )
-        }
-
-        if (
-          typeof imagePrompt !== 'string' ||
-          !imagePrompt.trim()
-        ) {
-          return res.status(502).json({
-            error:
-              'Image generation returned an invalid prompt',
-          })
-        }
-
-        const imageResponse =
-          await fetch(
-            'https://api.openai.com/v1/images/generations',
+          const openAIResponse = await fetch(
+            openAIUrl,
             {
               method: 'POST',
               headers: {
@@ -937,50 +803,198 @@ router.post(
               },
               body: JSON.stringify({
                 model:
-                  process.env.OPENAI_IMAGE_MODEL ||
-                  DEFAULT_IMAGE_MODEL,
-                prompt: imagePrompt.trim(),
-                size: '1024x1024',
-                quality: 'medium',
-                complexity: IMAGE_COMPLEXITY,
+                  process.env.OPENAI_MODEL ||
+                  'gpt-5.6-terra',
+                instructions,
+                input: currentInput,
+                tools,
+                store: false,
               }),
             }
           )
 
-        if (!imageResponse.ok) {
-          const errorData =
-            await imageResponse.text()
+          if (!openAIResponse.ok) {
+            const errorData =
+              await openAIResponse.text()
 
-          console.error(
-            'OpenAI image error:',
-            errorData
+            console.error(
+              'OpenAI API error:',
+              errorData
+            )
+
+            throw new AiTurnError('AI service error')
+          }
+
+          openAIData = await openAIResponse.json()
+
+          const readOnlyCalls = (
+            openAIData.output || []
+          ).filter(
+            (item) =>
+              item.type === 'function_call' &&
+              ASSISTANT_TOOL_NAMES.has(item.name)
           )
 
-          return res.status(502).json({
-            error:
-              'Image generation service error',
-          })
+          if (readOnlyCalls.length === 0) {
+            break
+          }
+
+          currentInput = [
+            ...currentInput,
+            ...openAIData.output,
+          ]
+
+          for (const call of readOnlyCalls) {
+            // The model is not given these tools, but never run one anyway
+            const blockedMessage = toolBlockedMessage(
+              call.name,
+              capabilities
+            )
+
+            const result = blockedMessage
+              ? { error: blockedMessage }
+              : await executeAssistantTool(
+                  call.name,
+                  call.arguments,
+                  context
+                )
+
+            // A tool that returns an image or a file (read_file) gives a
+            // list of content parts; every other result is JSON text. The
+            // content lives only in this request's input, never in the
+            // database or the logs.
+            currentInput.push({
+              type: 'function_call_output',
+              call_id: call.call_id,
+              output: result[MODEL_CONTENT] || JSON.stringify(result),
+            })
+          }
         }
 
-        const imageData =
-          await imageResponse.json()
+        const imageFunctionCall =
+          openAIData.output?.find(
+            (item) =>
+              item.type === 'function_call' &&
+              item.name === 'generate_image'
+          )
 
-        const image =
-          imageData.data?.[0]?.b64_json
+        assistantContent =
+          openAIData.output
+            ?.flatMap(
+              (item) => item.content || []
+            )
+            .filter(
+              (item) =>
+                item.type === 'output_text'
+            )
+            .map(
+              (item) => item.text
+            )
+            .join('') || ''
 
-        if (!image) {
-          return res.status(502).json({
-            error:
-              'Image generation returned no image',
-          })
+        // The model is not given generate_image when image generation is
+        // turned off, but never generate an image anyway
+        if (imageFunctionCall && !capabilities.imageGeneration) {
+          if (!assistantContent) {
+            assistantContent =
+              CAPABILITY_OFF_MESSAGES.imageGeneration
+          }
+        } else if (imageFunctionCall) {
+          let imagePrompt
+
+          try {
+            const argumentsData =
+              JSON.parse(
+                imageFunctionCall.arguments || '{}'
+              )
+
+            imagePrompt = argumentsData.prompt
+          } catch (error) {
+            console.error(
+              'Invalid image function arguments:',
+              error
+            )
+          }
+
+          if (
+            typeof imagePrompt !== 'string' ||
+            !imagePrompt.trim()
+          ) {
+            throw new AiTurnError(
+              'Image generation returned an invalid prompt'
+            )
+          }
+
+          const imageResponse =
+            await fetch(
+              'https://api.openai.com/v1/images/generations',
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization:
+                    `Bearer ${process.env.OPENAI_API_KEY}`,
+                },
+                body: JSON.stringify({
+                  model:
+                    process.env.OPENAI_IMAGE_MODEL ||
+                    DEFAULT_IMAGE_MODEL,
+                  prompt: imagePrompt.trim(),
+                  size: '1024x1024',
+                  quality: 'medium',
+                  complexity: IMAGE_COMPLEXITY,
+                }),
+              }
+            )
+
+          if (!imageResponse.ok) {
+            const errorData =
+              await imageResponse.text()
+
+            console.error(
+              'OpenAI image error:',
+              errorData
+            )
+
+            throw new AiTurnError(
+              'Image generation service error'
+            )
+          }
+
+          const imageData =
+            await imageResponse.json()
+
+          const image =
+            imageData.data?.[0]?.b64_json
+
+          if (!image) {
+            throw new AiTurnError(
+              'Image generation returned no image'
+            )
+          }
+
+          generatedImage = Buffer.from(image, 'base64')
+
+          if (!assistantContent) {
+            assistantContent =
+              'Here is the generated image.'
+          }
+        }
+      } catch (error) {
+        // Nothing was proposed, so the turn fails as a whole
+        if (context.createdActionIds.length === 0) {
+          if (error instanceof AiTurnError) {
+            return res.status(502).json({ error: error.message })
+          }
+
+          throw error
         }
 
-        generatedImage = Buffer.from(image, 'base64')
+        // The proposed actions still need a message to be shown under
+        console.error('AI turn failed after a suggestion:', error)
 
-        if (!assistantContent) {
-          assistantContent =
-            'Here is the generated image.'
-        }
+        assistantContent =
+          'Something went wrong, but the suggestion is ready. Confirm or cancel it below.'
       }
 
       if (!assistantContent) {
