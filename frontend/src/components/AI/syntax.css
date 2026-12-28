@@ -1,6 +1,6 @@
 /* Syntax colors for highlighted code (highlight.js class names, made by
    lowlight). Every color comes from the --color-syntax-* tokens in
-   index.css, so both themes keep readable contrast. */
+   index.css, so every theme keeps readable contrast. */
 
 :is(.code-highlighted, .coding-viewer-code) .hljs-keyword,
 :is(.code-highlighted, .coding-viewer-code) .hljs-selector-tag,

@@ -1,4 +1,13 @@
-const THEMES = ['dark', 'light']
+// The same values as in frontend/src/utils/theme.js
+const THEMES = [
+  'dark',
+  'light',
+  'rose-gold',
+  'nordic',
+  'midnight',
+  'forest',
+  'sunset',
+]
 const DEFAULT_THEME = 'dark'
 
 // What the AI Assistant may do. Each one is on by default, so a user who

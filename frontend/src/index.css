@@ -1,11 +1,14 @@
 /* =========================================================
    Theme colors
    Every theme color in the app comes from these tokens (the colors users
-   pick for columns and projects are data). The dark theme is the default. The light theme only changes token values, through the
-   data-theme attribute on <html> (see utils/theme.js).
+   pick for columns and projects are data). The dark theme is the default.
+   The other themes only change token values, through the data-theme
+   attribute on <html> (see utils/theme.js). The attribute works on any
+   element: the theme previews in Settings use it too.
    ========================================================= */
 
-:root {
+:root,
+[data-theme='dark'] {
   --color-scheme: dark;
 
   /* How much of a column's own color its text keeps; the rest is black */
@@ -171,10 +174,10 @@
 }
 
 /* Screen only: printing always uses the values above, so a printed report
-   looks the same in both themes. Tokens left out here have the same value
-   in both themes. */
+   looks the same in every theme. Tokens left out of the light theme have
+   the same value as in the dark one. */
 @media screen {
-  :root[data-theme='light'] {
+  [data-theme='light'] {
     --color-scheme: light;
     --column-text-mix: 40%;
     --calendar-outside-opacity: 1;
@@ -305,8 +308,735 @@
     --color-syntax-tag: #93141a;
   }
 
-  /* A faint blue glow from the top left and bottom right of the window */
-  :root[data-theme='light'] .dashboard {
+  /* Rose Gold: a warm light base with rose gold and peach */
+  [data-theme='rose-gold'] {
+    --color-scheme: light;
+    --column-text-mix: 40%;
+    --calendar-outside-opacity: 1;
+    --accent-strength: 2;
+
+    /* Base */
+    --color-background: #f0dcd3;
+    --color-surface: #faf0ec;
+    --color-surface-light: #f8e5dd;
+    --color-border: #e0c6bb;
+    --color-border-card-hover: #c5aca1;
+    --color-border-soft: rgba(66, 37, 24, 0.16);
+    --color-text: #30231d;
+    --color-text-soft: #382a24;
+    --color-muted: #3d2f29;
+    --color-accent: #792634;
+    --color-accent-rgb: 177, 76, 90;
+
+    /* Text */
+    --color-heading: #30231d;
+    --color-column-heading: #30231d;
+    --color-text-dim: #382a24;
+    --color-chat-user: #30231d;
+    --color-form-label: #3d2f29;
+    --color-description: #3d2f29;
+    --color-subtle: #3d2f29;
+    --color-nav-hover: #30231d;
+    --color-nav-active: #30231d;
+    --color-faint: #41332d;
+    --color-faint-label: #41332d;
+    --color-faint-text: #41332d;
+    --color-faint-date: #41332d;
+    --color-faint-empty: #41332d;
+    --color-placeholder: #41332d;
+    --color-event-time: #3d2f29;
+    --color-on-accent: #ffffff;
+
+    /* Surfaces */
+    --color-sidebar: #e8d2c8;
+    --color-input-deep: #fff6f2;
+    --color-input: #fff6f2;
+    --color-dialog: #faf0ec;
+    --color-menu-item: #f8e5dd;
+    --color-menu-hover: #f1dcd3;
+    --color-tooltip: #fdf2ee;
+    --color-column: #f8e5dd;
+    --color-column-hover: #f6e3da;
+    --color-card: #fdf3ef;
+    --color-card-hover: #fef8f6;
+    --color-note: #fdf3ef;
+    --color-timeline-header: #f6e3da;
+    --color-editor: #fff6f2;
+    --color-conversations: #f8e7e0;
+    --color-paper: white;
+
+    /* Translucent layers */
+    --color-overlay-rgb: 66, 37, 24;
+    --color-shadow-rgb: 89, 58, 44;
+    --color-backdrop-rgb: 86, 67, 58;
+    --color-backdrop-files-rgb: 86, 67, 58;
+    --color-header-rgb: 232, 210, 200;
+    --color-panel-rgb: 250, 240, 236;
+    --color-drop-overlay-rgb: 240, 220, 211;
+    --color-drop-overlay-files-rgb: 240, 220, 211;
+
+    /* Borders and scrollbars */
+    --color-border-control: #7c655b;
+    --color-border-nav: #d0b6ab;
+    --color-border-status: #d3b9ae;
+    --color-border-strong: #c9afa4;
+    --color-border-tooltip: #d3b9ae;
+    --color-border-hover: #665047;
+    --color-scrollbar-thumb: #917467;
+    --color-scrollbar-track: #f1e0d9;
+
+    /* Accents */
+    --color-accent-text: #792634;
+    --color-accent-line: #b45c66;
+    --color-accent-fill: #9f4554;
+    --color-accent-fill-hover: #8a3243;
+    --color-accent-pale: #772432;
+    --color-accent-particle: #c56a3e;
+    --color-accent-bright-rgb: 197, 106, 62;
+    --color-kicker: #7e3f1b;
+    --color-tracking: #7b3d17;
+    --color-link-action: #883441;
+    --color-link-hover: #762332;
+    --color-repository: #883441;
+    --color-repository-hover: #762332;
+    --color-accent-soft-rgb: 160, 94, 59;
+    --color-accent-soft-text: #69381d;
+    --color-accent-soft-text-hover: #5d2d12;
+    --color-accent-soft-status: #65351a;
+    --color-accent-soft-icon: #69381d;
+    --color-accent-soft-empty: #69381d;
+    --color-entity-core-start: #ffd3c0;
+    --color-entity-core-middle: #d97c50;
+    --color-entity-core-end: #752b39;
+    --color-entity-core-text: #0c0402;
+
+    /* Statuses */
+    --color-danger-rgb: 252, 79, 75;
+    --color-danger-muted-rgb: 181, 74, 68;
+    --color-danger-dim-rgb: 194, 93, 86;
+    --color-danger-stop-rgb: 222, 78, 73;
+    --color-danger-kicker: #992726;
+    --color-danger-text: #992726;
+    --color-danger-text-hover: #8a171a;
+    --color-danger-message: #992726;
+    --color-danger-notes: #992726;
+    --color-danger-muted: #992726;
+    --color-danger-dim: #992726;
+    --color-danger-stop: #992726;
+    --color-danger-timeline: #992726;
+    --color-danger-icon: #992726;
+    --color-danger-clerk: #992726;
+    --color-warning: #72490c;
+    --color-warning-rgb: 182, 132, 70;
+    --color-warning-priority-rgb: 251, 159, 68;
+    --color-pause: #6c4c02;
+    --color-pause-rgb: 237, 179, 69;
+    --color-success: #255c3b;
+    --color-success-rgb: 87, 150, 110;
+    --color-note-medium: #794b01;
+    --color-note-high: #a02424;
+    --color-status-todo: #75645d;
+
+    /* Code (Coding AI) */
+    --color-code-background: #fff6f2;
+    --color-code-text: #3e2e27;
+    --color-code-gutter: #624e46;
+    --color-code-selection-rgb: 177, 76, 90;
+    --color-syntax-keyword: #6a2a9e;
+    --color-syntax-string: #1a5e2a;
+    --color-syntax-number: #7d4100;
+    --color-syntax-comment: #624e46;
+    --color-syntax-function: #0a4799;
+    --color-syntax-type: #015a61;
+    --color-syntax-attr: #6e4200;
+    --color-syntax-meta: #57433b;
+    --color-syntax-tag: #93141a;
+  }
+
+  /* Nordic: a cool light gray-blue base with a muted blue */
+  [data-theme='nordic'] {
+    --color-scheme: light;
+    --column-text-mix: 40%;
+    --calendar-outside-opacity: 1;
+    --accent-strength: 2;
+
+    /* Base */
+    --color-background: #d8e2e8;
+    --color-surface: #eef3f6;
+    --color-surface-light: #e2ebf1;
+    --color-border: #c2cfd6;
+    --color-border-card-hover: #a8b4bc;
+    --color-border-soft: rgba(16, 50, 67, 0.16);
+    --color-text: #21272c;
+    --color-text-soft: #282e32;
+    --color-muted: #2c3338;
+    --color-accent: #124a70;
+    --color-accent-rgb: 56, 119, 166;
+
+    /* Text */
+    --color-heading: #21272c;
+    --color-column-heading: #21272c;
+    --color-text-dim: #282e32;
+    --color-chat-user: #21272c;
+    --color-form-label: #2c3338;
+    --color-description: #2c3338;
+    --color-subtle: #2c3338;
+    --color-nav-hover: #21272c;
+    --color-nav-active: #21272c;
+    --color-faint: #30373b;
+    --color-faint-label: #30373b;
+    --color-faint-text: #30373b;
+    --color-faint-date: #30373b;
+    --color-faint-empty: #30373b;
+    --color-placeholder: #30373b;
+    --color-event-time: #2c3338;
+    --color-on-accent: #ffffff;
+
+    /* Surfaces */
+    --color-sidebar: #ced9df;
+    --color-input-deep: #f4f9fc;
+    --color-input: #f4f9fc;
+    --color-dialog: #eef3f6;
+    --color-menu-item: #e2ebf1;
+    --color-menu-hover: #d9e3e9;
+    --color-tooltip: #f1f5f9;
+    --color-column: #e2ebf0;
+    --color-column-hover: #e0e9ee;
+    --color-card: #f1f6f9;
+    --color-card-hover: #f6fbfe;
+    --color-note: #f1f6f9;
+    --color-timeline-header: #e0e9ee;
+    --color-editor: #f4f9fc;
+    --color-conversations: #e5edf2;
+    --color-paper: white;
+
+    /* Translucent layers */
+    --color-overlay-rgb: 16, 50, 67;
+    --color-shadow-rgb: 38, 71, 89;
+    --color-backdrop-rgb: 56, 75, 86;
+    --color-backdrop-files-rgb: 56, 75, 86;
+    --color-header-rgb: 206, 217, 223;
+    --color-panel-rgb: 238, 243, 246;
+    --color-drop-overlay-rgb: 216, 226, 232;
+    --color-drop-overlay-files-rgb: 216, 226, 232;
+
+    /* Borders and scrollbars */
+    --color-border-control: #616c73;
+    --color-border-nav: #b2bec6;
+    --color-border-status: #b5c1c9;
+    --color-border-strong: #abb8bf;
+    --color-border-tooltip: #b5c1c9;
+    --color-border-hover: #4c575e;
+    --color-scrollbar-thumb: #6f7d86;
+    --color-scrollbar-track: #dee6eb;
+
+    /* Accents */
+    --color-accent-text: #124a70;
+    --color-accent-line: #477ca5;
+    --color-accent-fill: #356790;
+    --color-accent-fill-hover: #21547c;
+    --color-accent-pale: #0e486d;
+    --color-accent-particle: #408fba;
+    --color-accent-bright-rgb: 64, 143, 186;
+    --color-kicker: #275769;
+    --color-tracking: #235466;
+    --color-link-action: #1f567c;
+    --color-link-hover: #09456a;
+    --color-repository: #1f567c;
+    --color-repository-hover: #09456a;
+    --color-accent-soft-rgb: 73, 121, 140;
+    --color-accent-soft-text: #274b59;
+    --color-accent-soft-text-hover: #1a3f4d;
+    --color-accent-soft-status: #224654;
+    --color-accent-soft-icon: #274b59;
+    --color-accent-soft-empty: #274b59;
+    --color-entity-core-start: #bbe5fe;
+    --color-entity-core-middle: #54a2cd;
+    --color-entity-core-end: #1f4b6e;
+    --color-entity-core-text: #01070c;
+
+    /* Statuses */
+    --color-danger-rgb: 252, 79, 78;
+    --color-danger-muted-rgb: 181, 74, 70;
+    --color-danger-dim-rgb: 194, 93, 88;
+    --color-danger-stop-rgb: 222, 78, 75;
+    --color-danger-kicker: #992728;
+    --color-danger-text: #992728;
+    --color-danger-text-hover: #8a171c;
+    --color-danger-message: #992728;
+    --color-danger-notes: #992728;
+    --color-danger-muted: #992728;
+    --color-danger-dim: #992728;
+    --color-danger-stop: #992728;
+    --color-danger-timeline: #992728;
+    --color-danger-icon: #992728;
+    --color-danger-clerk: #992728;
+    --color-warning: #754711;
+    --color-warning-rgb: 185, 130, 73;
+    --color-warning-priority-rgb: 254, 156, 76;
+    --color-pause: #714a00;
+    --color-pause-rgb: 242, 175, 72;
+    --color-success: #1e5c40;
+    --color-success-rgb: 81, 151, 115;
+    --color-note-medium: #7d4901;
+    --color-note-high: #a12527;
+    --color-status-todo: #5a6a74;
+
+    /* Code (Coding AI) */
+    --color-code-background: #f4f9fc;
+    --color-code-text: #24343e;
+    --color-code-gutter: #435561;
+    --color-code-selection-rgb: 56, 119, 166;
+    --color-syntax-keyword: #6b2b9f;
+    --color-syntax-string: #1a5e2a;
+    --color-syntax-number: #7d4100;
+    --color-syntax-comment: #435561;
+    --color-syntax-function: #0b489a;
+    --color-syntax-type: #015a61;
+    --color-syntax-attr: #6e4200;
+    --color-syntax-meta: #374a55;
+    --color-syntax-tag: #94151b;
+  }
+
+  /* Midnight: a dark violet-blue base with violet */
+  [data-theme='midnight'] {
+    --color-scheme: dark;
+    --column-text-mix: 100%;
+    --calendar-outside-opacity: 1;
+    --accent-strength: 1;
+
+    /* Base */
+    --color-background: #0d0c1f;
+    --color-surface: #161629;
+    --color-surface-light: #1d1d31;
+    --color-border: #2c2b4d;
+    --color-border-card-hover: #3e3d61;
+    --color-border-soft: rgba(255, 255, 255, 0.055);
+    --color-text: #dedff5;
+    --color-text-soft: #bcbdd3;
+    --color-muted: #9d9eb3;
+    --color-accent: #af8cfb;
+    --color-accent-rgb: 166, 122, 250;
+
+    /* Text */
+    --color-heading: #dedff5;
+    --color-column-heading: #dedff5;
+    --color-text-dim: #c4c4da;
+    --color-chat-user: #dedff5;
+    --color-form-label: #aaaabf;
+    --color-description: #9d9eb3;
+    --color-subtle: #9d9eb3;
+    --color-nav-hover: #c9cae0;
+    --color-nav-active: #dedff5;
+    --color-faint: #9d9eb3;
+    --color-faint-label: #9d9eb3;
+    --color-faint-text: #9d9eb3;
+    --color-faint-date: #9d9eb3;
+    --color-faint-empty: #9d9eb3;
+    --color-placeholder: #9d9eb3;
+    --color-event-time: #9d9eb3;
+    --color-on-accent: #ffffff;
+
+    /* Surfaces */
+    --color-sidebar: #0f0e21;
+    --color-input-deep: #0f0e21;
+    --color-input: #131225;
+    --color-dialog: #17172a;
+    --color-menu-item: #1e1d31;
+    --color-menu-hover: #232237;
+    --color-tooltip: #1b1a2e;
+    --color-column: #131225;
+    --color-column-hover: #171629;
+    --color-card: #1c1b2f;
+    --color-card-hover: #1f1e33;
+    --color-note: #1b1b2e;
+    --color-timeline-header: #141326;
+    --color-editor: #111023;
+    --color-conversations: rgba(4, 3, 13, 0.22);
+    --color-paper: white;
+
+    /* Translucent layers */
+    --color-overlay-rgb: 255, 255, 255;
+    --color-shadow-rgb: 0, 0, 0;
+    --color-backdrop-rgb: 4, 3, 13;
+    --color-backdrop-files-rgb: 4, 3, 13;
+    --color-header-rgb: 15, 14, 33;
+    --color-panel-rgb: 23, 23, 42;
+    --color-drop-overlay-rgb: 19, 18, 37;
+    --color-drop-overlay-files-rgb: 19, 18, 37;
+
+    /* Borders and scrollbars */
+    --color-border-control: #6c6c94;
+    --color-border-nav: #2a284a;
+    --color-border-status: #302e51;
+    --color-border-strong: #363558;
+    --color-border-tooltip: #373659;
+    --color-border-hover: #8687b0;
+    --color-scrollbar-thumb: #363461;
+    --color-scrollbar-track: #0f0e21;
+
+    /* Accents */
+    --color-accent-text: #b593fe;
+    --color-accent-line: #805bc5;
+    --color-accent-fill: #8157e1;
+    --color-accent-fill-hover: #7448d1;
+    --color-accent-pale: #dacffa;
+    --color-accent-particle: #be85f9;
+    --color-accent-bright-rgb: 190, 133, 249;
+    --color-kicker: #9b99de;
+    --color-tracking: #a3a1e7;
+    --color-link-action: #b38fff;
+    --color-link-hover: #b38fff;
+    --color-repository: #b38fff;
+    --color-repository-hover: #c4acff;
+    --color-accent-soft-rgb: 146, 143, 212;
+    --color-accent-soft-text: #aaa9e1;
+    --color-accent-soft-text-hover: #bebdf7;
+    --color-accent-soft-status: #b5b4ed;
+    --color-accent-soft-icon: #a3a3da;
+    --color-accent-soft-empty: #9f9ed5;
+    --color-entity-core-start: #e7d5ff;
+    --color-entity-core-middle: #b179eb;
+    --color-entity-core-end: #4d318c;
+    --color-entity-core-text: #05050d;
+
+    /* Statuses */
+    --color-danger-rgb: 252, 77, 93;
+    --color-danger-muted-rgb: 181, 73, 78;
+    --color-danger-dim-rgb: 194, 92, 95;
+    --color-danger-stop-rgb: 221, 77, 87;
+    --color-danger-kicker: #fc8184;
+    --color-danger-text: #ff9696;
+    --color-danger-text-hover: #ffb2b1;
+    --color-danger-message: #fea4a3;
+    --color-danger-notes: #ff9f9f;
+    --color-danger-muted: #da8f8e;
+    --color-danger-dim: #e1a5a4;
+    --color-danger-stop: #ee9f9e;
+    --color-danger-timeline: #e68f8f;
+    --color-danger-icon: #f57b7e;
+    --color-danger-clerk: #f57b7e;
+    --color-warning: #c99b65;
+    --color-warning-rgb: 215, 163, 101;
+    --color-warning-priority-rgb: 251, 159, 68;
+    --color-pause: #e6bd77;
+    --color-pause-rgb: 237, 179, 69;
+    --color-success: #71b397;
+    --color-success-rgb: 119, 196, 163;
+    --color-note-medium: #d28600;
+    --color-note-high: #fb5f69;
+    --color-status-todo: #8c8d9e;
+
+    /* Code (Coding AI) */
+    --color-code-background: #111023;
+    --color-code-text: #cfcfda;
+    --color-code-gutter: #9495a9;
+    --color-code-selection-rgb: 166, 122, 250;
+    --color-syntax-keyword: #cb96ee;
+    --color-syntax-string: #aadbac;
+    --color-syntax-number: #f9bd7e;
+    --color-syntax-comment: #9697ab;
+    --color-syntax-function: #88aefe;
+    --color-syntax-type: #84e0cf;
+    --color-syntax-attr: #fbc767;
+    --color-syntax-meta: #b3b4c9;
+    --color-syntax-tag: #fb9090;
+  }
+
+  /* Forest: a dark, earthy green base with green */
+  [data-theme='forest'] {
+    --color-scheme: dark;
+    --column-text-mix: 100%;
+    --calendar-outside-opacity: 1;
+    --accent-strength: 1;
+
+    /* Base */
+    --color-background: #0a1109;
+    --color-surface: #131b12;
+    --color-surface-light: #1a2219;
+    --color-border: #273424;
+    --color-border-card-hover: #394636;
+    --color-border-soft: rgba(255, 255, 255, 0.055);
+    --color-text: #dae5d7;
+    --color-text-soft: #b7c2b5;
+    --color-muted: #9aa497;
+    --color-accent: #5eb964;
+    --color-accent-rgb: 68, 179, 78;
+
+    /* Text */
+    --color-heading: #dae5d7;
+    --color-column-heading: #dae5d7;
+    --color-text-dim: #bfcabd;
+    --color-chat-user: #dae5d7;
+    --color-form-label: #a5afa2;
+    --color-description: #9aa497;
+    --color-subtle: #9aa497;
+    --color-nav-hover: #c5d0c2;
+    --color-nav-active: #dae5d7;
+    --color-faint: #9aa497;
+    --color-faint-label: #9aa497;
+    --color-faint-text: #9aa497;
+    --color-faint-date: #9aa497;
+    --color-faint-empty: #9aa497;
+    --color-placeholder: #9aa497;
+    --color-event-time: #9aa497;
+    --color-on-accent: #ffffff;
+
+    /* Surfaces */
+    --color-sidebar: #0c130b;
+    --color-input-deep: #0c130b;
+    --color-input: #10170f;
+    --color-dialog: #141c13;
+    --color-menu-item: #1b2219;
+    --color-menu-hover: #20281e;
+    --color-tooltip: #181f16;
+    --color-column: #10170e;
+    --color-column-hover: #141b12;
+    --color-card: #192017;
+    --color-card-hover: #1c231a;
+    --color-note: #182017;
+    --color-timeline-header: #111810;
+    --color-editor: #0e150c;
+    --color-conversations: rgba(3, 5, 2, 0.22);
+    --color-paper: white;
+
+    /* Translucent layers */
+    --color-overlay-rgb: 255, 255, 255;
+    --color-shadow-rgb: 0, 0, 0;
+    --color-backdrop-rgb: 3, 5, 2;
+    --color-backdrop-files-rgb: 3, 5, 2;
+    --color-header-rgb: 12, 19, 11;
+    --color-panel-rgb: 20, 28, 19;
+    --color-drop-overlay-rgb: 16, 23, 15;
+    --color-drop-overlay-files-rgb: 16, 23, 15;
+
+    /* Borders and scrollbars */
+    --color-border-control: #677563;
+    --color-border-nav: #253122;
+    --color-border-status: #2b3728;
+    --color-border-strong: #313e2e;
+    --color-border-tooltip: #323f2f;
+    --color-border-hover: #808f7d;
+    --color-scrollbar-thumb: #30402c;
+    --color-scrollbar-track: #0c130b;
+
+    /* Accents */
+    --color-accent-text: #69c56e;
+    --color-accent-line: #20822d;
+    --color-accent-fill: #308248;
+    --color-accent-fill-hover: #1f743b;
+    --color-accent-pale: #bcdfbc;
+    --color-accent-particle: #83b83f;
+    --color-accent-bright-rgb: 131, 184, 63;
+    --color-kicker: #99a86f;
+    --color-tracking: #a0af75;
+    --color-link-action: #5cb761;
+    --color-link-hover: #5cb761;
+    --color-repository: #5cb761;
+    --color-repository-hover: #72ce77;
+    --color-accent-soft-rgb: 146, 160, 103;
+    --color-accent-soft-text: #a9b588;
+    --color-accent-soft-text-hover: #bdc99b;
+    --color-accent-soft-status: #b3bf91;
+    --color-accent-soft-icon: #a2ae81;
+    --color-accent-soft-empty: #9da97c;
+    --color-entity-core-start: #d1e7bd;
+    --color-entity-core-middle: #77ab31;
+    --color-entity-core-end: #005724;
+    --color-entity-core-text: #030702;
+
+    /* Statuses */
+    --color-danger-rgb: 252, 79, 78;
+    --color-danger-muted-rgb: 181, 74, 70;
+    --color-danger-dim-rgb: 194, 93, 88;
+    --color-danger-stop-rgb: 222, 78, 75;
+    --color-danger-kicker: #fd837b;
+    --color-danger-text: #ff978f;
+    --color-danger-text-hover: #ffb4ad;
+    --color-danger-message: #fea69e;
+    --color-danger-notes: #fea199;
+    --color-danger-muted: #db908a;
+    --color-danger-dim: #e3a7a1;
+    --color-danger-stop: #f0a19a;
+    --color-danger-timeline: #e69089;
+    --color-danger-icon: #f77d76;
+    --color-danger-clerk: #f77d76;
+    --color-warning: #c99b65;
+    --color-warning-rgb: 215, 163, 101;
+    --color-warning-priority-rgb: 251, 159, 68;
+    --color-pause: #e7be78;
+    --color-pause-rgb: 237, 179, 69;
+    --color-success: #6ab6a5;
+    --color-success-rgb: 108, 196, 177;
+    --color-note-medium: #d38702;
+    --color-note-high: #fd625e;
+    --color-status-todo: #869283;
+
+    /* Code (Coding AI) */
+    --color-code-background: #0e150c;
+    --color-code-text: #cbd2c9;
+    --color-code-gutter: #8d9b8a;
+    --color-code-selection-rgb: 68, 179, 78;
+    --color-syntax-keyword: #cc97ef;
+    --color-syntax-string: #aadbac;
+    --color-syntax-number: #fabe7f;
+    --color-syntax-comment: #8f9d8c;
+    --color-syntax-function: #89afff;
+    --color-syntax-type: #84e0cf;
+    --color-syntax-attr: #fcc868;
+    --color-syntax-meta: #acbba9;
+    --color-syntax-tag: #fc9191;
+  }
+
+  /* Sunset: a dark, warm base with orange and red */
+  [data-theme='sunset'] {
+    --color-scheme: dark;
+    --column-text-mix: 100%;
+    --calendar-outside-opacity: 1;
+    --accent-strength: 1;
+
+    /* Base */
+    --color-background: #170b09;
+    --color-surface: #211413;
+    --color-surface-light: #291b1a;
+    --color-border: #402926;
+    --color-border-card-hover: #533b37;
+    --color-border-soft: rgba(255, 255, 255, 0.055);
+    --color-text: #f1dcd8;
+    --color-text-soft: #ceb9b6;
+    --color-muted: #af9b98;
+    --color-accent: #f18730;
+    --color-accent-rgb: 228, 118, 2;
+
+    /* Text */
+    --color-heading: #f1dcd8;
+    --color-column-heading: #f1dcd8;
+    --color-text-dim: #d6c1be;
+    --color-chat-user: #f1dcd8;
+    --color-form-label: #bba6a3;
+    --color-description: #af9b98;
+    --color-subtle: #af9b98;
+    --color-nav-hover: #dcc7c3;
+    --color-nav-active: #f1dcd8;
+    --color-faint: #af9b98;
+    --color-faint-label: #af9b98;
+    --color-faint-text: #af9b98;
+    --color-faint-date: #af9b98;
+    --color-faint-empty: #af9b98;
+    --color-placeholder: #af9b98;
+    --color-event-time: #af9b98;
+    --color-on-accent: #ffffff;
+
+    /* Surfaces */
+    --color-sidebar: #1a0d0b;
+    --color-input-deep: #1a0d0b;
+    --color-input: #1e110f;
+    --color-dialog: #221513;
+    --color-menu-item: #2a1c1a;
+    --color-menu-hover: #2f211f;
+    --color-tooltip: #261917;
+    --color-column: #1e110f;
+    --color-column-hover: #221513;
+    --color-card: #281a18;
+    --color-card-hover: #2b1d1b;
+    --color-note: #271917;
+    --color-timeline-header: #1f1210;
+    --color-editor: #1b0f0d;
+    --color-conversations: rgba(8, 3, 3, 0.22);
+    --color-paper: white;
+
+    /* Translucent layers */
+    --color-overlay-rgb: 255, 255, 255;
+    --color-shadow-rgb: 0, 0, 0;
+    --color-backdrop-rgb: 8, 3, 3;
+    --color-backdrop-files-rgb: 8, 3, 3;
+    --color-header-rgb: 26, 13, 11;
+    --color-panel-rgb: 34, 21, 19;
+    --color-drop-overlay-rgb: 30, 17, 15;
+    --color-drop-overlay-files-rgb: 30, 17, 15;
+
+    /* Borders and scrollbars */
+    --color-border-control: #856a66;
+    --color-border-nav: #3d2623;
+    --color-border-status: #442c29;
+    --color-border-strong: #4b3330;
+    --color-border-tooltip: #4c3430;
+    --color-border-hover: #9f837f;
+    --color-scrollbar-thumb: #4f322e;
+    --color-scrollbar-track: #1a0d0b;
+
+    /* Accents */
+    --color-accent-text: #fe933f;
+    --color-accent-line: #af5900;
+    --color-accent-fill: #c94630;
+    --color-accent-fill-hover: #b83621;
+    --color-accent-pale: #f6ccb1;
+    --color-accent-particle: #ff7264;
+    --color-accent-bright-rgb: 255, 114, 100;
+    --color-kicker: #dd8b6b;
+    --color-tracking: #e69373;
+    --color-link-action: #f18730;
+    --color-link-hover: #f18730;
+    --color-repository: #f18730;
+    --color-repository-hover: #ffa25f;
+    --color-accent-soft-rgb: 209, 128, 97;
+    --color-accent-soft-text: #e19e84;
+    --color-accent-soft-text-hover: #f7b298;
+    --color-accent-soft-status: #eca98f;
+    --color-accent-soft-icon: #da987e;
+    --color-accent-soft-empty: #d5937a;
+    --color-entity-core-start: #ffd2cb;
+    --color-entity-core-middle: #f75e51;
+    --color-entity-core-end: #841907;
+    --color-entity-core-text: #0c0403;
+
+    /* Statuses */
+    --color-danger-rgb: 250, 76, 114;
+    --color-danger-muted-rgb: 180, 72, 91;
+    --color-danger-dim-rgb: 192, 91, 107;
+    --color-danger-stop-rgb: 220, 75, 105;
+    --color-danger-kicker: #fb8092;
+    --color-danger-text: #ff93a1;
+    --color-danger-text-hover: #ffb0b9;
+    --color-danger-message: #fea2ad;
+    --color-danger-notes: #ff9ca9;
+    --color-danger-muted: #d98e97;
+    --color-danger-dim: #e0a4aa;
+    --color-danger-stop: #ed9ea7;
+    --color-danger-timeline: #e48e98;
+    --color-danger-icon: #f37a8c;
+    --color-danger-clerk: #f37a8c;
+    --color-warning: #b6a15e;
+    --color-warning-rgb: 197, 172, 96;
+    --color-warning-priority-rgb: 228, 174, 40;
+    --color-pause: #cec476;
+    --color-pause-rgb: 208, 192, 71;
+    --color-success: #76b392;
+    --color-success-rgb: 124, 195, 157;
+    --color-note-medium: #b49208;
+    --color-note-high: #fa5f7c;
+    --color-status-todo: #9d8986;
+
+    /* Code (Coding AI) */
+    --color-code-background: #1b0f0d;
+    --color-code-text: #dacdcb;
+    --color-code-gutter: #a7908c;
+    --color-code-selection-rgb: 228, 118, 2;
+    --color-syntax-keyword: #cb96ee;
+    --color-syntax-string: #a9daab;
+    --color-syntax-number: #f9bd7e;
+    --color-syntax-comment: #ab928f;
+    --color-syntax-function: #88aefe;
+    --color-syntax-type: #83dfce;
+    --color-syntax-attr: #fbc767;
+    --color-syntax-meta: #c9b0ac;
+    --color-syntax-tag: #fb9090;
+  }
+
+  /* The rules below are for every light theme (data-theme-mode) */
+
+  /* A faint glow from the top left and bottom right of the window */
+  :root[data-theme-mode='light'] .dashboard {
     background:
       radial-gradient(
         circle at 12% 0%,
@@ -323,8 +1053,8 @@
 
   /* Cards, panels and dialogs are flat and have a thin neutral edge. They
      stand apart from the background by their color and a soft shadow;
-     blue is kept for the current page, buttons, links and focus. */
-  :root[data-theme='light'] :is(
+     the accent is kept for the current page, buttons, links and focus. */
+  :root[data-theme-mode='light'] :is(
     .dashboard-widget,
     .assistant-workspace,
     .calendar-workspace,
@@ -339,7 +1069,7 @@
     background: var(--color-surface);
   }
 
-  :root[data-theme='light'] :is(
+  :root[data-theme-mode='light'] :is(
     .note-item,
     .board-column-dialog,
     .files-replace-dialog
@@ -347,7 +1077,7 @@
     border-color: var(--color-border);
   }
 
-  :root[data-theme='light'] :is(
+  :root[data-theme-mode='light'] :is(
     .dashboard-widget,
     .notes-column,
     .task-column .task-item
@@ -355,14 +1085,14 @@
     border-color: var(--color-border-card-hover);
   }
 
-  /* No blue glow around a hovered widget, only a deeper shadow */
-  :root[data-theme='light'] .dashboard-widget:hover {
+  /* No glow around a hovered widget, only a deeper shadow */
+  :root[data-theme-mode='light'] .dashboard-widget:hover {
     box-shadow:
       0 1px 3px rgba(var(--color-shadow-rgb), 0.12),
       0 10px 28px rgba(var(--color-shadow-rgb), 0.18);
   }
 
-  :root[data-theme='light'] .cl-cardBox:not(.account-panel *) {
+  :root[data-theme-mode='light'] .cl-cardBox:not(.account-panel *) {
     border-color: var(--color-border) !important;
     box-shadow:
       0 1px 2px rgba(var(--color-shadow-rgb), 0.1),
@@ -371,7 +1101,7 @@
 
   /* A soft shadow lifts the panels from the background. :where() keeps the
      rule weaker than any shadow of their own. */
-  :where(:root[data-theme='light']) :where(
+  :where(:root[data-theme-mode='light']) :where(
     .dashboard-widget,
     .widget-library,
     .settings-sections,
@@ -389,21 +1119,21 @@
     .reports-summary-card,
     .reports-section
   ),
-  :root[data-theme='light'] .assistant-workspace,
-  :root[data-theme='light'] .calendar-workspace,
-  :root[data-theme='light'] .time-project-total {
+  :root[data-theme-mode='light'] .assistant-workspace,
+  :root[data-theme-mode='light'] .calendar-workspace,
+  :root[data-theme-mode='light'] .time-project-total {
     box-shadow:
       0 1px 2px rgba(var(--color-shadow-rgb), 0.1),
       0 8px 24px rgba(var(--color-shadow-rgb), 0.14);
   }
 
   /* The current page in the sidebar */
-  :root[data-theme='light'] .sidebar-item.active {
+  :root[data-theme-mode='light'] .sidebar-item.active {
     border-color: rgba(var(--color-accent-rgb), 0.45);
     background: rgba(var(--color-accent-rgb), 0.22);
   }
 
-  :root[data-theme='light'] .sidebar-item.active::before {
+  :root[data-theme-mode='light'] .sidebar-item.active::before {
     top: 7px;
     width: 4px;
     height: 22px;
@@ -411,13 +1141,13 @@
 
   /* Thin text is hard to read on a light background. Text with a weight of
      its own keeps it. */
-  :root[data-theme='light'] body,
-  :root[data-theme='light'] .sidebar-item {
+  :root[data-theme-mode='light'] body,
+  :root[data-theme-mode='light'] .sidebar-item {
     font-weight: 500;
   }
 }
 
-/* Both themes */
+/* Every theme */
 @media screen {
   ::placeholder {
     color: var(--color-placeholder);

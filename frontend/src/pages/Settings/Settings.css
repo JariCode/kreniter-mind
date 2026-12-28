@@ -98,18 +98,29 @@
   font-size: 13px;
 }
 
+.settings-theme-group + .settings-theme-group {
+  margin-top: 18px;
+}
+
+.settings-theme-group h3 {
+  margin: 0 0 10px;
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .settings-theme-options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
   gap: 10px;
 }
 
 .settings-theme-option {
   display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 120px;
-  padding: 10px 14px;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
   border: 1px solid var(--color-border-control);
   border-radius: 7px;
   background: var(--color-surface-light);
@@ -129,6 +140,70 @@
 .settings-theme-option:has(input:focus-visible) {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+.settings-theme-option-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* The colors come from the theme the preview shows */
+.settings-theme-preview {
+  display: flex;
+  height: 58px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-control);
+  border-radius: 5px;
+  background: var(--color-background);
+}
+
+.settings-theme-preview-sidebar {
+  flex: 0 0 22%;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-sidebar);
+}
+
+.settings-theme-preview-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 8px;
+  padding: 7px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+}
+
+.settings-theme-preview-text {
+  width: 70%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-text);
+}
+
+.settings-theme-preview-accents {
+  display: flex;
+  gap: 5px;
+}
+
+.settings-theme-preview-accents span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.settings-theme-preview-accent {
+  background: var(--color-accent);
+}
+
+.settings-theme-preview-fill {
+  background: var(--color-accent-fill);
+}
+
+.settings-theme-preview-soft {
+  background: rgb(var(--color-accent-soft-rgb));
 }
 
 .settings-theme-option input {

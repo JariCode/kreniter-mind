@@ -62,7 +62,7 @@ function App() {
   }
 
   // The landing page is always dark. A layout effect, so that signing out
-  // does not show it in the light theme first.
+  // does not show it in the user's theme first.
   useLayoutEffect(() => {
     if (isLoaded && !isSignedIn) {
       resetTheme()

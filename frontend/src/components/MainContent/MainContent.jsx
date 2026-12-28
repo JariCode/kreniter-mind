@@ -1149,7 +1149,7 @@ function MainContent({
                         style={
                           getTaskColumn(task)
                             ? {
-                                // Darkened in the light theme only
+                                // Darkened in the light themes only
                                 color: `color-mix(in srgb, ${
                                   getTaskColumn(task).color
                                 } var(--column-text-mix), black)`,
