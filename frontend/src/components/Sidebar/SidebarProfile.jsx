@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useClerk, useUser } from '@clerk/react'
 
 // The signed-in user at the bottom of the sidebar, with a menu for the
-// Settings page and signing out
-function SidebarProfile({ active, onOpenSettings }) {
+// Account and Settings pages and signing out
+function SidebarProfile({ active, onOpenView }) {
   const { user } = useUser()
   const { signOut } = useClerk()
   const [open, setOpen] = useState(false)
@@ -79,10 +79,10 @@ function SidebarProfile({ active, onOpenSettings }) {
     items[next].focus()
   }
 
-  function handleSettings() {
+  function handleOpenView(view) {
     setOpen(false)
     buttonRef.current?.focus()
-    onOpenSettings()
+    onOpenView(view)
   }
 
   function handleSignOut() {
@@ -111,12 +111,23 @@ function SidebarProfile({ active, onOpenSettings }) {
             aria-labelledby="sidebar-profile-button"
           >
             <button
+              id="sidebar-profile-account"
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className="sidebar-item"
+              onClick={() => handleOpenView('account')}
+            >
+              Account
+            </button>
+
+            <button
               id="sidebar-profile-settings"
               type="button"
               role="menuitem"
               tabIndex={-1}
               className="sidebar-item"
-              onClick={handleSettings}
+              onClick={() => handleOpenView('settings')}
             >
               Settings
             </button>

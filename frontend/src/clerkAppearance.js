@@ -162,8 +162,8 @@ function createClerkAppearance() {
   }
 }
 
-// The profile view inside the Settings page: no card of its own, but the
-// background, borders and text sizes of the other sections
+// The profile view inside the Account page: no card of its own, but the
+// background, borders and text sizes of the app's panels
 function createAccountAppearance() {
   const base = createClerkAppearance()
 

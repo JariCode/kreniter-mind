@@ -1,15 +1,12 @@
 // One section of the Settings page. Without children it tells that the
-// settings of the section are not available yet. A wide section has its
-// content below the title instead of next to it.
-function SettingsSection({ id, title, description, wide = false, children }) {
+// settings of the section are not available yet.
+function SettingsSection({ id, title, description, children }) {
   const headingId = `settings-${id}-title`
 
   return (
     <section
       id={`settings-${id}`}
-      className={`settings-section${
-        wide ? ' settings-section-wide' : ''
-      }`}
+      className="settings-section"
       aria-labelledby={headingId}
     >
       <div className="settings-section-header">

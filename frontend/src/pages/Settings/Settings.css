@@ -58,11 +58,6 @@
   border-bottom: 0;
 }
 
-.settings-section-wide {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-}
-
 .settings-section-header h2 {
   margin: 0;
   color: var(--color-text);

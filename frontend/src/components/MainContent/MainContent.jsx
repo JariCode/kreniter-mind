@@ -22,6 +22,7 @@ import Files from '../../pages/Files/Files'
 import Assistant from '../../pages/AI/Assistant'
 import CodingAI from '../../pages/CodingAI/CodingAI'
 import Reports from '../../pages/Reports/Reports'
+import Account from '../../pages/Account/Account'
 import Settings from '../../pages/Settings/Settings'
 import {
   createConversation,
@@ -544,6 +545,10 @@ function MainContent({
 
   if (activeView === 'coding-ai') {
     return <CodingAI />
+  }
+
+  if (activeView === 'account') {
+    return <Account />
   }
 
   if (activeView === 'settings') {

@@ -7,16 +7,16 @@ import './Dashboard.css'
 
 function Dashboard() {
   const [activeView, setActiveView] = useState(() => {
-    // Clerk returns to the Account section's hash address without the state,
+    // Clerk returns to the Account page's hash address without the state,
     // e.g. after connecting a Google account
     return (
       window.history.state?.activeView ||
-      (window.location.hash.startsWith('#/') ? 'settings' : 'dashboard')
+      (window.location.hash.startsWith('#/') ? 'account' : 'dashboard')
     )
   })
 
-  // The Account section in Settings keeps its page in the hash. Clerk adds a
-  // history entry without the view for each page, so the view is saved
+  // The Account page keeps its open subpage in the hash. Clerk adds a
+  // history entry without the view for each subpage, so the view is saved
   // again. Other views have no hash.
   useEffect(() => {
     function saveView() {
@@ -28,7 +28,7 @@ function Dashboard() {
           activeView,
         },
         '',
-        activeView === 'settings' ? hash || '#/' : pathname + search
+        activeView === 'account' ? hash || '#/' : pathname + search
       )
     }
 

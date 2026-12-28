@@ -157,8 +157,8 @@ function Sidebar({ activeView, onViewChange }) {
 
         <div className="sidebar-bottom">
           <SidebarProfile
-            active={activeView === 'settings'}
-            onOpenSettings={() => handleViewChange('settings')}
+            active={activeView === 'account' || activeView === 'settings'}
+            onOpenView={handleViewChange}
           />
         </div>
       </aside>

@@ -1,0 +1,21 @@
+.account-intro {
+  margin-bottom: 28px;
+}
+
+.account-panel {
+  max-width: 860px;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+@media (max-width: 760px) {
+  .account-page {
+    padding: 24px 18px;
+  }
+
+  .account-panel {
+    padding: 20px;
+  }
+}
