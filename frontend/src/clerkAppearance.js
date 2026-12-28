@@ -204,6 +204,14 @@ function createAccountAppearance() {
         paddingInlineStart: 0,
         background: 'var(--color-surface)',
         borderRight: '1px solid var(--color-border)',
+        // Clerk's own title and description; the page has its own. They have
+        // no element name, but are the only heading in the menu.
+        '& div:has(> h1)': {
+          display: 'none',
+        },
+        '@media (min-width: 769px)': {
+          paddingBlockStart: 0,
+        },
         // Room for the page next to it while the app's sidebar is visible
         '@media (min-width: 769px) and (max-width: 1100px)': {
           flex: '0 0 160px',

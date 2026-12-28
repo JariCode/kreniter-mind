@@ -40,7 +40,6 @@
 }
 
 .settings-sections {
-  max-width: 860px;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: var(--color-surface);
