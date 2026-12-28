@@ -1070,15 +1070,6 @@ button {
   scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
 }
 
-/* Account and Settings: one centered column of the same width */
-.account-intro,
-.account-panel,
-.settings-intro,
-.settings-sections {
-  max-width: 1160px;
-  margin-inline: auto;
-}
-
 /* =========================================================
    Shared error box
    ========================================================= */
