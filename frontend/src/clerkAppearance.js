@@ -162,6 +162,87 @@ function createClerkAppearance() {
   }
 }
 
+// The profile view inside the Settings page: no card of its own, but the
+// background, borders and text sizes of the other sections
+function createAccountAppearance() {
+  const base = createClerkAppearance()
+
+  return {
+    ...base,
+
+    variables: {
+      ...base.variables,
+      colorBackground: readToken('surface'),
+      colorForeground: readToken('text'),
+      colorMutedForeground: readToken('text-soft'),
+      colorBorder: readToken('border'),
+      colorDanger: readToken('danger-text'),
+      fontFamily: 'inherit',
+      fontSize: '13px',
+    },
+
+    elements: {
+      ...base.elements,
+
+      rootBox: {
+        width: '100%',
+      },
+
+      cardBox: {
+        width: '100%',
+        maxWidth: '100%',
+        height: 'auto',
+        minHeight: '400px',
+        backgroundColor: 'transparent',
+        border: 'none',
+        borderRadius: 0,
+        boxShadow: 'none',
+      },
+
+      navbar: {
+        marginInlineEnd: 0,
+        paddingInlineStart: 0,
+        background: 'var(--color-surface)',
+        borderRight: '1px solid var(--color-border)',
+        // Room for the page next to it while the app's sidebar is visible
+        '@media (min-width: 769px) and (max-width: 1100px)': {
+          flex: '0 0 160px',
+          width: '160px',
+        },
+      },
+
+      navbarMobileMenuRow: {
+        background: 'var(--color-surface)',
+      },
+
+      scrollBox: {
+        backgroundColor: 'transparent',
+        border: 'none',
+        borderRadius: 0,
+        boxShadow: 'none',
+      },
+
+      pageScrollBox: {
+        padding: '0 0 0 24px',
+        scrollbarGutter: 'auto',
+        '@media (max-width: 768px)': {
+          padding: '16px 0 0',
+        },
+      },
+
+      headerTitle: {
+        color: 'var(--color-text)',
+        fontSize: '15px',
+      },
+
+      footer: {
+        background: 'transparent',
+        borderTop: '1px solid var(--color-border)',
+      },
+    },
+  }
+}
+
 // Clerk's components in the colors of the current theme
 export function useClerkAppearance() {
   const theme = useTheme()
@@ -169,4 +250,11 @@ export function useClerkAppearance() {
   // The token values read above depend on the theme
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => createClerkAppearance(), [theme])
+}
+
+export function useAccountAppearance() {
+  const theme = useTheme()
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => createAccountAppearance(), [theme])
 }

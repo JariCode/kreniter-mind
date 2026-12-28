@@ -111,6 +111,56 @@
 }
 
 /* -------------------------------- */
+/* Profile and its menu             */
+/* -------------------------------- */
+
+.sidebar-profile {
+  position: relative;
+}
+
+.sidebar-profile-button {
+  gap: 9px;
+}
+
+.sidebar-profile-image {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.sidebar-profile-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-profile-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 1;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+
+.sidebar-profile-email {
+  margin: 0 0 6px;
+  padding: 6px 9px 10px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------- */
 /* Responsive                       */
 /* -------------------------------- */
 

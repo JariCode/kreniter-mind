@@ -1,5 +1,6 @@
 import { version } from '../../../package.json'
 import SettingsSection from '../../components/Settings/SettingsSection'
+import AccountSettings from '../../components/Settings/AccountSettings'
 import ThemeSelector from '../../components/Settings/ThemeSelector'
 import NotificationSettings from '../../components/Settings/NotificationSettings'
 import AiAssistantSettings from '../../components/Settings/AiAssistantSettings'
@@ -13,12 +14,20 @@ function Settings() {
         <span className="settings-kicker">WORKSPACE</span>
         <h1>Settings</h1>
         <p>
-          Choose how Kreniter Mind works for you. Your account and password
-          are managed from the profile button in the header.
+          Manage your account and choose how Kreniter Mind works for you.
         </p>
       </header>
 
       <div className="settings-sections">
+        <SettingsSection
+          id="account"
+          title="Account"
+          description="Your profile, sign-in and security, and deleting your account."
+          wide
+        >
+          <AccountSettings />
+        </SettingsSection>
+
         <SettingsSection
           id="appearance"
           title="Appearance"

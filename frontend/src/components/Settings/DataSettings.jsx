@@ -161,8 +161,8 @@ function DataSettings() {
         <h3>Delete app data</h3>
         <p>
           Deletes everything you have saved in Kreniter Mind. Your account
-          and settings are kept. To delete your account, use the profile
-          button in the header.
+          and settings are kept. To delete your account, use the Account
+          section above.
         </p>
 
         <button

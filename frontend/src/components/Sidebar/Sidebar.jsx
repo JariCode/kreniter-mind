@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import SidebarProfile from './SidebarProfile'
 import './Sidebar.css'
 
 function Sidebar({ activeView, onViewChange }) {
@@ -155,14 +156,10 @@ function Sidebar({ activeView, onViewChange }) {
         </div>
 
         <div className="sidebar-bottom">
-          <button
-            className={`sidebar-item ${
-              activeView === 'settings' ? 'active' : ''
-            }`}
-            onClick={() => handleViewChange('settings')}
-          >
-            Settings
-          </button>
+          <SidebarProfile
+            active={activeView === 'settings'}
+            onOpenSettings={() => handleViewChange('settings')}
+          />
         </div>
       </aside>
     </>

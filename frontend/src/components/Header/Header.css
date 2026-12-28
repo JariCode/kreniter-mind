@@ -30,11 +30,6 @@
   gap: 18px;
 }
 
-.header-user {
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
 @media (max-width: 800px) {
   .header {
     display: grid;
