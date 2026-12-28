@@ -4,6 +4,7 @@ const THEMES = [
   'light',
   'rose-gold',
   'nordic',
+  'sage',
   'midnight',
   'forest',
   'sunset',

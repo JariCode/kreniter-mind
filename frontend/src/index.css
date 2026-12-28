@@ -598,6 +598,151 @@
     --color-syntax-tag: #94151b;
   }
 
+  /* Sage: a light, soft sage green base with a dark green */
+  [data-theme='sage'] {
+    --color-scheme: light;
+    --column-text-mix: 40%;
+    --calendar-outside-opacity: 1;
+    --accent-strength: 2;
+
+    /* Base */
+    --color-background: #d9e4d5;
+    --color-surface: #eff4ed;
+    --color-surface-light: #e3eddf;
+    --color-border: #c3d1be;
+    --color-border-card-hover: #a9b7a4;
+    --color-border-soft: rgba(33, 52, 26, 0.16);
+    --color-text: #21281e;
+    --color-text-soft: #282f25;
+    --color-muted: #2c342a;
+    --color-accent: #18512d;
+    --color-accent-rgb: 64, 130, 85;
+
+    /* Text */
+    --color-heading: #21281e;
+    --color-column-heading: #21281e;
+    --color-text-dim: #282f25;
+    --color-chat-user: #21281e;
+    --color-form-label: #2c342a;
+    --color-description: #2c342a;
+    --color-subtle: #2c342a;
+    --color-nav-hover: #21281e;
+    --color-nav-active: #21281e;
+    --color-faint: #30382e;
+    --color-faint-label: #30382e;
+    --color-faint-text: #30382e;
+    --color-faint-date: #30382e;
+    --color-faint-empty: #30382e;
+    --color-placeholder: #30382e;
+    --color-event-time: #2c342a;
+    --color-on-accent: #ffffff;
+
+    /* Surfaces */
+    --color-sidebar: #cfdbcb;
+    --color-input-deep: #f4faf3;
+    --color-input: #f4faf3;
+    --color-dialog: #eff4ed;
+    --color-menu-item: #e3eddf;
+    --color-menu-hover: #dae5d6;
+    --color-tooltip: #f1f7ef;
+    --color-column: #e3eddf;
+    --color-column-hover: #e0ebdd;
+    --color-card: #f2f7f0;
+    --color-card-hover: #f6fcf4;
+    --color-note: #f2f7f0;
+    --color-timeline-header: #e0ebdd;
+    --color-editor: #f4faf3;
+    --color-conversations: #e5efe2;
+    --color-paper: white;
+
+    /* Translucent layers */
+    --color-overlay-rgb: 33, 52, 26;
+    --color-shadow-rgb: 53, 73, 46;
+    --color-backdrop-rgb: 64, 76, 60;
+    --color-backdrop-files-rgb: 64, 76, 60;
+    --color-header-rgb: 207, 219, 203;
+    --color-panel-rgb: 239, 244, 237;
+    --color-drop-overlay-rgb: 217, 228, 213;
+    --color-drop-overlay-files-rgb: 217, 228, 213;
+
+    /* Borders and scrollbars */
+    --color-border-control: #616e5d;
+    --color-border-nav: #b3c1ae;
+    --color-border-status: #b6c4b1;
+    --color-border-strong: #acbba8;
+    --color-border-tooltip: #b6c4b1;
+    --color-border-hover: #4c5948;
+    --color-scrollbar-thumb: #70816b;
+    --color-scrollbar-track: #dee7db;
+
+    /* Accents */
+    --color-accent-text: #18512d;
+    --color-accent-line: #4c835b;
+    --color-accent-fill: #376e48;
+    --color-accent-fill-hover: #245b36;
+    --color-accent-pale: #164f2b;
+    --color-accent-particle: #59985b;
+    --color-accent-bright-rgb: 89, 152, 91;
+    --color-kicker: #44582e;
+    --color-tracking: #40542a;
+    --color-link-action: #255c37;
+    --color-link-hover: #124c28;
+    --color-repository: #255c37;
+    --color-repository-hover: #124c28;
+    --color-accent-soft-rgb: 100, 122, 78;
+    --color-accent-soft-text: #3c4c2c;
+    --color-accent-soft-text-hover: #30401f;
+    --color-accent-soft-status: #374726;
+    --color-accent-soft-icon: #3c4c2c;
+    --color-accent-soft-empty: #3c4c2c;
+    --color-entity-core-start: #c6e9c6;
+    --color-entity-core-middle: #6baa6d;
+    --color-entity-core-end: #235333;
+    --color-entity-core-text: #030702;
+
+    /* Statuses */
+    --color-danger-rgb: 252, 79, 75;
+    --color-danger-muted-rgb: 181, 74, 68;
+    --color-danger-dim-rgb: 194, 93, 86;
+    --color-danger-stop-rgb: 222, 78, 73;
+    --color-danger-kicker: #992726;
+    --color-danger-text: #992726;
+    --color-danger-text-hover: #8a171a;
+    --color-danger-message: #992726;
+    --color-danger-notes: #992726;
+    --color-danger-muted: #992726;
+    --color-danger-dim: #992726;
+    --color-danger-stop: #992726;
+    --color-danger-timeline: #992726;
+    --color-danger-icon: #992726;
+    --color-danger-clerk: #992726;
+    --color-warning: #73480e;
+    --color-warning-rgb: 183, 131, 72;
+    --color-warning-priority-rgb: 252, 158, 71;
+    --color-pause: #6e4b00;
+    --color-pause-rgb: 239, 177, 70;
+    --color-success: #045d50;
+    --color-success-rgb: 62, 152, 134;
+    --color-note-medium: #7b4b01;
+    --color-note-high: #a12525;
+    --color-status-todo: #616b5d;
+
+    /* Code (Coding AI) */
+    --color-code-background: #f4faf3;
+    --color-code-text: #2b3527;
+    --color-code-gutter: #4a5646;
+    --color-code-selection-rgb: 64, 130, 85;
+    --color-syntax-keyword: #6b2b9f;
+    --color-syntax-string: #1b5f2b;
+    --color-syntax-number: #7e4202;
+    --color-syntax-comment: #4a5646;
+    --color-syntax-function: #0b489a;
+    --color-syntax-type: #015a61;
+    --color-syntax-attr: #6e4200;
+    --color-syntax-meta: #3f4b3b;
+    --color-syntax-tag: #94151b;
+  }
+
   /* Midnight: a dark violet-blue base with violet */
   [data-theme='midnight'] {
     --color-scheme: dark;

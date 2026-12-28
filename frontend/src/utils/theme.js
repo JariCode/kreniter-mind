@@ -11,6 +11,7 @@ export const THEMES = [
   { value: 'light', label: 'Light', mode: 'light' },
   { value: 'rose-gold', label: 'Rose Gold', mode: 'light' },
   { value: 'nordic', label: 'Nordic', mode: 'light' },
+  { value: 'sage', label: 'Sage', mode: 'light' },
   { value: 'dark', label: 'Dark', mode: 'dark' },
   { value: 'midnight', label: 'Midnight', mode: 'dark' },
   { value: 'forest', label: 'Forest', mode: 'dark' },
