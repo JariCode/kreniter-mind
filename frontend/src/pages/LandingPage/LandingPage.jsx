@@ -1,4 +1,5 @@
 import { useClerk } from '@clerk/react'
+import { APP_URL } from '../../components/Legal/legal'
 import './LandingPage.css'
 
 function LandingPage() {
@@ -6,7 +7,8 @@ function LandingPage() {
 
   function handleEnter() {
     openSignIn({
-      fallbackRedirectUrl: '/',
+      fallbackRedirectUrl: APP_URL,
+      signUpFallbackRedirectUrl: APP_URL,
     })
   }
 
