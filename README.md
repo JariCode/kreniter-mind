@@ -137,6 +137,8 @@ The security headers (Content-Security-Policy and others) are in `frontend/publi
 
 The Privacy Policy (`/privacy`) and Terms of Service (`/terms`) open as dialogs on top of the app but have their own addresses, so the web server must open `index.html` for unknown paths. `frontend/public/.htaccess` does this on Apache for the `/krenitermind/` folder.
 
+Signing in and up happens in the app: in a dialog on the landing page and on the app's own pages `/sign-in` and `/sign-up`, never in Clerk's Account Portal. In production, set these addresses in the Clerk Dashboard under Paths, and create invitations with the sign-up page as the redirect URL (`redirect_url`), e.g. `https://example.com/krenitermind/sign-up`.
+
 ## Security
 
 - Every API route except `/api/health` requires authentication.

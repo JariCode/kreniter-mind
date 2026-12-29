@@ -8,6 +8,8 @@ import {
 import { useAuth, useUser } from '@clerk/react'
 
 import LandingPage from './pages/LandingPage/LandingPage'
+import AuthPage from './pages/Auth/AuthPage'
+import { useAuthPage } from './pages/Auth/useAuthPage'
 import Dashboard from './pages/Dashboard/Dashboard'
 import LegalModal from './components/Legal/LegalModal'
 import { useLegalPage } from './components/Legal/useLegalPage'
@@ -63,6 +65,15 @@ function App() {
     useLegalPage(viewShown)
 
   useClerkLegalLinks(openLegalPage)
+
+  const { authPage, leaveAuthPage } = useAuthPage()
+
+  // Before the Dashboard, which reads its view from the hash of the address
+  useLayoutEffect(() => {
+    if (isSignedIn && authPage) {
+      leaveAuthPage()
+    }
+  }, [isSignedIn, authPage, leaveAuthPage])
 
   const appSession = useMemo(
     () => ({ restartApp, openLegalPage }),
@@ -147,7 +158,7 @@ function App() {
   }, [isLoaded, isSignedIn, sessionId, getToken, authAttempt])
 
   if (!isLoaded) {
-    return null
+    return authPage && <AuthPage page={authPage} clerkLoaded={false} />
   }
 
   // On top of whatever is shown, also without signing in: Clerk's sign-in
@@ -163,7 +174,7 @@ function App() {
   if (!isSignedIn) {
     return (
       <>
-        <LandingPage />
+        {authPage ? <AuthPage page={authPage} clerkLoaded /> : <LandingPage />}
         {legalModal}
       </>
     )
