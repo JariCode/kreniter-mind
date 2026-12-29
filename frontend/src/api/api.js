@@ -6,6 +6,23 @@ export function setAuthTokenGetter(getToken) {
   getAuthToken = getToken
 }
 
+// How many requests are waiting for their answer
+let pendingRequests = 0
+
+export function isApiIdle() {
+  return pendingRequests === 0
+}
+
+async function countPending(request) {
+  pendingRequests += 1
+
+  try {
+    return await request()
+  } finally {
+    pendingRequests -= 1
+  }
+}
+
 async function fetchApiResponse(endpoint, options = {}) {
   const headers = new Headers(options.headers)
 
@@ -49,13 +66,17 @@ async function fetchApiResponse(endpoint, options = {}) {
 }
 
 export async function apiRequest(endpoint, options = {}) {
-  const response = await fetchApiResponse(endpoint, options)
+  return countPending(async () => {
+    const response = await fetchApiResponse(endpoint, options)
 
-  return response.json()
+    return response.json()
+  })
 }
 
 export async function apiRequestBlob(endpoint, options = {}) {
-  const response = await fetchApiResponse(endpoint, options)
+  return countPending(async () => {
+    const response = await fetchApiResponse(endpoint, options)
 
-  return response.blob()
+    return response.blob()
+  })
 }

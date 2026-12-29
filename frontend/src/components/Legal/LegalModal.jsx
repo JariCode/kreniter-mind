@@ -17,21 +17,35 @@ const FOCUSABLE = 'button, a[href], [tabindex="0"]'
 function LegalModal({ page, onOpenPage, onClose }) {
   const { title, Content } = PAGES[page]
   const dialogRef = useRef(null)
-  const titleRef = useRef(null)
+  const contentRef = useRef(null)
   const pressedOutsideRef = useRef(false)
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current
     const opener = document.activeElement
+    const root = document.documentElement
+
+    // The page behind loses its scrollbar while the dialog is open. Its room
+    // is kept, so the page does not move sideways.
+    if (window.innerWidth > root.clientWidth) {
+      root.style.scrollbarGutter = 'stable'
+    }
 
     dialog.showModal()
-    titleRef.current.focus()
 
     return () => {
       dialog.close()
-      opener?.focus()
+      root.style.scrollbarGutter = ''
+      opener?.focus({ preventScroll: true })
     }
   }, [])
+
+  // When the dialog opens, and when it changes from one page to the other:
+  // from the top, with the focus on the dialog itself
+  useLayoutEffect(() => {
+    contentRef.current.scrollTop = 0
+    dialogRef.current.focus({ preventScroll: true })
+  }, [page])
 
   // The browser can close the dialog in other ways than the Esc key, e.g.
   // with the back gesture on Android
@@ -77,7 +91,7 @@ function LegalModal({ page, onOpenPage, onClose }) {
     const last = elements[elements.length - 1]
     const current = document.activeElement
 
-    if (event.shiftKey && (current === first || current === titleRef.current)) {
+    if (event.shiftKey && (current === first || current === dialogRef.current)) {
       event.preventDefault()
       last.focus()
     } else if (!event.shiftKey && current === last) {
@@ -106,6 +120,7 @@ function LegalModal({ page, onOpenPage, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="legal-modal-title"
+      tabIndex={-1}
       onKeyDown={handleKeyDown}
       onMouseDown={handleMouseDown}
       onClick={handleClick}
@@ -114,9 +129,7 @@ function LegalModal({ page, onOpenPage, onClose }) {
         <div className="legal-modal-header">
           <div>
             <div className="legal-modal-kicker">LEGAL</div>
-            <h2 id="legal-modal-title" ref={titleRef} tabIndex={-1}>
-              {title}
-            </h2>
+            <h2 id="legal-modal-title">{title}</h2>
           </div>
 
           <button
@@ -133,6 +146,7 @@ function LegalModal({ page, onOpenPage, onClose }) {
         {/* In the tab order, so it can be scrolled with the keyboard */}
         <div
           id="legal-modal-content"
+          ref={contentRef}
           className="legal-modal-content"
           role="region"
           aria-labelledby="legal-modal-title"

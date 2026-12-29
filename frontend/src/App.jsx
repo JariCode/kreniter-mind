@@ -25,7 +25,6 @@ import { AppSessionContext } from './appSession'
 function App() {
   const { isLoaded, isSignedIn } = useUser()
   const { getToken, sessionId } = useAuth()
-  const { legalPage, openLegalPage, closeLegalPage } = useLegalPage()
 
   // Both belong to one Clerk session. Every sign-in has a new session, so
   // after signing out and in again the app is loaded again from the start,
@@ -50,17 +49,22 @@ function App() {
     setSessionKey((current) => current + 1)
   }, [])
 
-  const appSession = useMemo(
-    () => ({ restartApp, openLegalPage }),
-    [restartApp, openLegalPage]
-  )
-
   const authInitialized =
     Boolean(sessionId) && initializedSessionId === sessionId
   const authError =
     authFailure && authFailure.sessionId === sessionId
       ? authFailure.message
       : ''
+
+  const viewShown =
+    isLoaded && (!isSignedIn || authInitialized || Boolean(authError))
+  const { legalPage, openLegalPage, closeLegalPage } =
+    useLegalPage(viewShown)
+
+  const appSession = useMemo(
+    () => ({ restartApp, openLegalPage }),
+    [restartApp, openLegalPage]
+  )
 
   function retryAuth() {
     setAuthFailure(null)
@@ -144,10 +148,9 @@ function App() {
   }
 
   // On top of whatever is shown, also without signing in: Clerk's sign-in
-  // form links to these. The key starts the other page from its top.
+  // form links to these.
   const legalModal = legalPage && (
     <LegalModal
-      key={legalPage}
       page={legalPage}
       onOpenPage={openLegalPage}
       onClose={closeLegalPage}
