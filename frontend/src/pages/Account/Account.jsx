@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { UserProfile } from '@clerk/react'
 import { useAccountAppearance } from '../../clerkAppearance'
+import ClerkLoading from '../../components/ClerkLoading/ClerkLoading'
 import './Account.css'
 
 // Clerk's headings are h1 elements, but the page has its own. Screen
@@ -38,7 +39,11 @@ function Account() {
       </header>
 
       <div id="account-panel" ref={panelRef} className="account-panel">
-        <UserProfile routing="hash" appearance={appearance} />
+        <UserProfile
+          routing="hash"
+          appearance={appearance}
+          fallback={<ClerkLoading />}
+        />
       </div>
     </main>
   )

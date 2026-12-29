@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Kreniter Mind is a workspace for projects, tasks, notes, files, time tracking and AI assistance." />
     <title>Kreniter Mind</title>
+    <!-- The Dark theme's background (--color-background in index.css) before
+         the styles have loaded. :where() lets index.css replace it. -->
+    <style>
+      :where(html) {
+        background: #08090b;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
