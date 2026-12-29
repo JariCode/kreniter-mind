@@ -158,11 +158,9 @@ function PrivacyPolicy() {
         </li>
       </ul>
       <p>
-        Kreniter Mind itself does not save any of your data in cookies or
-        browser storage. Your browser may keep temporary copies of content it
-        has loaded in its normal cache. Your settings are saved to your
-        account. Desktop notifications are shown only if you allow them in
-        your browser.
+        Kreniter Mind itself does not store any of your data in your browser.
+        Your settings are saved to your account. Desktop notifications are
+        shown only if you allow them in your browser.
       </p>
       <p>We do not use analytics, advertising or tracking cookies.</p>
 

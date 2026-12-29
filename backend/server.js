@@ -81,6 +81,13 @@ app.use((req, res, next) => {
   next()
 })
 
+// API responses hold the user's data, so the browser must not keep them in
+// its cache
+app.use('/api', (req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store')
+  next()
+})
+
 // Allowed clock difference between Clerk and this server when verifying
 // session tokens (iat/nbf/exp). Clerk's default is 5000 ms, which is too
 // tight when the host clock drifts a few seconds behind.
