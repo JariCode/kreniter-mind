@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { legalPageUrl } from './components/Legal/legal'
 import { useTheme } from './utils/theme'
 
 // Clerk calculates shades from its variables, so it needs the color values
@@ -8,6 +9,11 @@ function readToken(name) {
     .getComputedStyle(document.documentElement)
     .getPropertyValue(`--color-${name}`)
     .trim()
+}
+
+// With the origin, so Clerk always treats these as links out of its forms
+function legalPageAddress(page) {
+  return window.location.origin + legalPageUrl(page)
 }
 
 function createClerkAppearance() {
@@ -26,7 +32,8 @@ function createClerkAppearance() {
     },
 
     options: {
-      privacyPageUrl: '',
+      privacyPageUrl: legalPageAddress('privacy'),
+      termsPageUrl: legalPageAddress('terms'),
     },
 
     elements: {
