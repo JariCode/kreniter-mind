@@ -11,6 +11,7 @@ import LandingPage from './pages/LandingPage/LandingPage'
 import Dashboard from './pages/Dashboard/Dashboard'
 import LegalModal from './components/Legal/LegalModal'
 import { useLegalPage } from './components/Legal/useLegalPage'
+import { useClerkLegalLinks } from './components/Legal/useClerkLegalLinks'
 import { getCurrentUser } from './api/userApi'
 import { setAuthTokenGetter } from './api/api'
 import {
@@ -60,6 +61,8 @@ function App() {
     isLoaded && (!isSignedIn || authInitialized || Boolean(authError))
   const { legalPage, openLegalPage, closeLegalPage } =
     useLegalPage(viewShown)
+
+  useClerkLegalLinks(openLegalPage)
 
   const appSession = useMemo(
     () => ({ restartApp, openLegalPage }),

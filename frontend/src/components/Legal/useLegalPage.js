@@ -55,15 +55,18 @@ export function useLegalPage(viewShown) {
 
   const openLegalPage = useCallback((page) => {
     const { history, location } = window
+    // Clerk keeps the step of its form in the hash and an invitation in the
+    // query, and follows the address: without them the form would start over
+    const url = legalPageUrl(page) + location.search + location.hash
 
     if (getLegalPage(location.pathname)) {
       // From one legal page to the other: closing still returns to the view
-      history.replaceState(history.state, '', legalPageUrl(page))
+      history.replaceState(history.state, '', url)
     } else {
       history.pushState(
         { ...history.state, legalOpenedInApp: true },
         '',
-        legalPageUrl(page)
+        url
       )
     }
 
@@ -86,7 +89,11 @@ export function useLegalPage(viewShown) {
     }
 
     // Opened from its address: there is no earlier view to return to
-    history.replaceState(history.state, '', APP_URL + location.hash)
+    history.replaceState(
+      history.state,
+      '',
+      APP_URL + location.search + location.hash
+    )
     setLegalPage(null)
   }, [])
 

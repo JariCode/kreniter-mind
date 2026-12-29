@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { LEGAL_LAST_UPDATED } from './legal'
 import PrivacyPolicy from './PrivacyPolicy'
 import TermsOfService from './TermsOfService'
@@ -11,9 +12,22 @@ const PAGES = {
 
 const FOCUSABLE = 'button, a[href], [tabindex="0"]'
 
+// Where the focus returns to. Clerk may have drawn its form again meanwhile:
+// then to the new link with the same address.
+function findOpener(opener, dialog) {
+  if (!opener?.href || opener.isConnected) {
+    return opener
+  }
+
+  return [...document.links].find(
+    (link) => link.href === opener.href && !dialog.contains(link)
+  )
+}
+
 // The Privacy Policy or the Terms of Service on top of the current view.
 // showModal() makes everything outside the dialog inert: it cannot be
-// focused, clicked or read by a screen reader.
+// focused, clicked or read by a screen reader. Directly in the body, because
+// Clerk's dialogs make the app's own element inert while they are open.
 function LegalModal({ page, onOpenPage, onClose }) {
   const { title, Content } = PAGES[page]
   const dialogRef = useRef(null)
@@ -36,7 +50,7 @@ function LegalModal({ page, onOpenPage, onClose }) {
     return () => {
       dialog.close()
       root.style.scrollbarGutter = ''
-      opener?.focus({ preventScroll: true })
+      findOpener(opener, dialog)?.focus({ preventScroll: true })
     }
   }, [])
 
@@ -72,15 +86,23 @@ function LegalModal({ page, onOpenPage, onClose }) {
     }
   }, [onClose])
 
-  function handleKeyDown(event) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      // Not for the dialogs and menus of the view below
-      event.stopPropagation()
-      onClose()
-      return
+  // Caught before anything else gets it, so Esc closes only this dialog and
+  // not Clerk's form or a menu of the view below
+  useLayoutEffect(() => {
+    function handleEscape(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        onClose()
+      }
     }
 
+    window.addEventListener('keydown', handleEscape, true)
+
+    return () => window.removeEventListener('keydown', handleEscape, true)
+  }, [onClose])
+
+  function handleKeyDown(event) {
     if (event.key !== 'Tab') {
       return
     }
@@ -112,7 +134,7 @@ function LegalModal({ page, onOpenPage, onClose }) {
     }
   }
 
-  return (
+  return createPortal(
     <dialog
       id={`legal-${page}`}
       ref={dialogRef}
@@ -156,7 +178,8 @@ function LegalModal({ page, onOpenPage, onClose }) {
           <Content onOpenPage={onOpenPage} />
         </div>
       </div>
-    </dialog>
+    </dialog>,
+    document.body
   )
 }
 
