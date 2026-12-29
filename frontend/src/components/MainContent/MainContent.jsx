@@ -24,6 +24,8 @@ import CodingAI from '../../pages/CodingAI/CodingAI'
 import Reports from '../../pages/Reports/Reports'
 import Account from '../../pages/Account/Account'
 import Settings from '../../pages/Settings/Settings'
+import LegalPage from '../../pages/Legal/LegalPage'
+import { isLegalPage } from '../../pages/Legal/legal'
 import {
   createConversation,
   sendMessage,
@@ -553,6 +555,10 @@ function MainContent({
 
   if (activeView === 'settings') {
     return <Settings />
+  }
+
+  if (isLegalPage(activeView)) {
+    return <LegalPage page={activeView} />
   }
 
   const openTasks = tasks.filter(

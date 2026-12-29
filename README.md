@@ -122,6 +122,7 @@ Create a `.env` file in both `backend` and `frontend`. The `.env` files are not 
 |---|---|
 | `VITE_API_URL` | Backend API address, e.g. `http://localhost:5000/api` |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Clerk publishable key |
+| `VITE_LEGAL_CONTACT_EMAIL` | Optional, the contact address shown on the Privacy Policy and Terms of Service pages |
 
 ## Production build
 
@@ -132,6 +133,8 @@ npm run preview
 ```
 
 Security headers (Content-Security-Policy and others) are set in `vite.config.js` for the local preview and must also be configured on the web server that serves the production build.
+
+The Privacy Policy (`/privacy`) and Terms of Service (`/terms`) have their own addresses, so the web server must open `index.html` for unknown paths. `frontend/public/.htaccess` does this on Apache for the `/krenitermind/` folder.
 
 ## Security
 

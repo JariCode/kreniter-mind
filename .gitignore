@@ -39,5 +39,6 @@ lerna-debug.log*
 # OS
 Thumbs.db
 
-# Apache config (deployment only)
+# Apache config (deployment only), except the one in the frontend build
 .htaccess
+!frontend/public/.htaccess

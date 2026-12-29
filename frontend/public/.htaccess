@@ -1,0 +1,11 @@
+# Apache, production: the app is in the /krenitermind/ folder. Paths that are
+# not files (/krenitermind/privacy, /krenitermind/terms) open index.html, and
+# the app shows the right page. RewriteBase must match VITE_BASE_PATH.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /krenitermind/
+
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>

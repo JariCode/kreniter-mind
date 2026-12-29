@@ -4,6 +4,7 @@ import ThemeSelector from '../../components/Settings/ThemeSelector'
 import NotificationSettings from '../../components/Settings/NotificationSettings'
 import AiAssistantSettings from '../../components/Settings/AiAssistantSettings'
 import DataSettings from '../../components/Settings/DataSettings'
+import { legalPageUrl } from '../Legal/legal'
 import './Settings.css'
 
 function Settings() {
@@ -70,6 +71,19 @@ function Settings() {
             A workspace for projects, tasks, notes, files, time tracking and
             AI assistance.
           </p>
+
+          <ul className="settings-about-links">
+            <li>
+              <a id="settings-privacy-link" href={legalPageUrl('privacy')}>
+                Privacy Policy
+              </a>
+            </li>
+            <li>
+              <a id="settings-terms-link" href={legalPageUrl('terms')}>
+                Terms of Service
+              </a>
+            </li>
+          </ul>
         </SettingsSection>
       </div>
     </main>

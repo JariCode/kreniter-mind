@@ -9,6 +9,8 @@ import { useAuth, useUser } from '@clerk/react'
 
 import LandingPage from './pages/LandingPage/LandingPage'
 import Dashboard from './pages/Dashboard/Dashboard'
+import LegalPage from './pages/Legal/LegalPage'
+import { getLegalPage } from './pages/Legal/legal'
 import { getCurrentUser } from './api/userApi'
 import { setAuthTokenGetter } from './api/api'
 import {
@@ -138,6 +140,13 @@ function App() {
   }
 
   if (!isSignedIn) {
+    // Readable without signing in: Clerk's sign-in form links to these
+    const legalPage = getLegalPage(window.location.pathname)
+
+    if (legalPage) {
+      return <LegalPage page={legalPage} publicView />
+    }
+
     return <LandingPage />
   }
 

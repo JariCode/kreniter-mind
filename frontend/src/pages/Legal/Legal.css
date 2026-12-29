@@ -1,0 +1,183 @@
+.legal-page {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 36px 38px 46px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+.legal-intro {
+  margin-bottom: 28px;
+}
+
+.legal-kicker {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-kicker);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+}
+
+.legal-intro h1 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.55rem;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.legal-intro p {
+  margin: 4px 0 0;
+  color: var(--color-description);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.legal-content {
+  max-width: 860px;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text-soft);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.legal-content h2 {
+  margin: 28px 0 8px;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.legal-content p {
+  margin: 0 0 12px;
+}
+
+.legal-content ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.legal-content li {
+  margin-bottom: 6px;
+}
+
+.legal-content > :last-child {
+  margin-bottom: 0;
+}
+
+.legal-content strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.legal-content a {
+  color: var(--color-link-action);
+}
+
+.legal-content a:hover {
+  color: var(--color-link-hover);
+}
+
+.legal-content a:focus-visible,
+.legal-back-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The text wraps inside the cells, so the table is never wider than the
+   page */
+.legal-table {
+  width: 100%;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.legal-table th,
+.legal-table td {
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-table th {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.legal-table thead th {
+  background: var(--color-surface-light);
+}
+
+/* Signed out: the look of the landing page, always in the dark theme */
+
+.legal-page-public {
+  min-height: 100vh;
+  padding: 36px max(24px, calc((100% - 860px) / 2)) 60px;
+  background:
+    radial-gradient(
+      circle at 75% 0%,
+      rgba(var(--color-landing-glow-rgb), 0.07),
+      transparent 600px
+    ),
+    var(--color-landing-background);
+}
+
+.legal-public-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.legal-public-name {
+  color: var(--color-landing-title);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+}
+
+.legal-back-link {
+  padding: 10px 18px;
+  border: 1px solid rgba(var(--color-accent-rgb), 0.38);
+  border-radius: 4px;
+  background: rgba(var(--color-accent-rgb), 0.015);
+  color: var(--color-landing-button);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.legal-back-link:hover {
+  border-color: rgba(var(--color-accent-bright-rgb), 0.75);
+  background: rgba(var(--color-accent-rgb), 0.07);
+}
+
+@media (max-width: 760px) {
+  .legal-page {
+    padding: 24px 18px;
+  }
+
+  .legal-content {
+    padding: 20px 16px;
+  }
+
+  .legal-table th,
+  .legal-table td {
+    padding: 8px;
+  }
+}
