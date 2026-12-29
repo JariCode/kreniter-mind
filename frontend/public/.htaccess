@@ -9,3 +9,28 @@
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule ^ index.html [L]
 </IfModule>
+
+# Security headers. This file is a template: the build (htaccess.js) replaces
+# __API_ORIGIN__ and __CLERK_ORIGIN__, so upload dist/.htaccess, not this one.
+<IfModule mod_headers.c>
+  # Apache keeps the headers set with and without "always" apart and would
+  # send both. The ones a parent folder may set without it are removed here.
+  Header onsuccess unset Strict-Transport-Security
+  Header onsuccess unset Content-Security-Policy
+  Header onsuccess unset X-Content-Type-Options
+  Header onsuccess unset X-Frame-Options
+  Header onsuccess unset Referrer-Policy
+  Header onsuccess unset Permissions-Policy
+  Header onsuccess unset Cross-Origin-Opener-Policy
+
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' __CLERK_ORIGIN__ https://challenges.cloudflare.com https://*.protect.clerk.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://img.clerk.com; connect-src 'self' __API_ORIGIN__ __CLERK_ORIGIN__ https://*.protect.clerk.com:*; frame-src blob: https://challenges.cloudflare.com https://*.protect.clerk.com; worker-src 'self' blob:; media-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "microphone=(self), clipboard-write=(self), clipboard-read=(), camera=(), geolocation=(), payment=(), usb=(), accelerometer=(), bluetooth=(), display-capture=(), gyroscope=(), hid=(), magnetometer=(), midi=(), screen-wake-lock=(), serial=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+
+  Header always unset X-Powered-By
+  Header onsuccess unset X-Powered-By
+</IfModule>
