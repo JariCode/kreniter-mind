@@ -1555,6 +1555,7 @@ button {
 
 .cl-formButtonPrimary:hover {
   background-color: var(--color-accent-fill-hover) !important;
+  color: var(--color-on-accent) !important;
 }
 
 
@@ -1575,6 +1576,18 @@ button {
     0 0 10px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength))) !important;
 }
 
+
+.cl-formFieldInput[aria-invalid='true'] {
+  border-color: var(--color-danger-clerk) !important;
+}
+
+/* The browser paints a light background on a field it has filled in. It
+   cannot be replaced, only covered. */
+.cl-formFieldInput:is(input):not([type='checkbox']):autofill {
+  box-shadow: inset 0 0 0 100px var(--color-input-deep) !important;
+  -webkit-text-fill-color: var(--color-heading) !important;
+  caret-color: var(--color-heading);
+}
 
 /* =========================================================
    Clerk - Links

@@ -16,17 +16,76 @@ function legalPageAddress(page) {
   return window.location.origin + legalPageUrl(page)
 }
 
+const link = {
+  color: 'var(--color-accent)',
+  '&:hover': {
+    color: 'var(--color-link-hover)',
+  },
+}
+
+const checkbox = {
+  border: '1px solid var(--color-border-control)',
+  '&:not(:checked)': {
+    backgroundColor: 'var(--color-input-deep)',
+  },
+  '&:checked': {
+    backgroundColor: 'var(--color-accent-fill)',
+    borderColor: 'var(--color-accent-fill)',
+  },
+}
+
+// Google and the other ways to sign in
+const choiceButton = {
+  backgroundColor: 'var(--color-menu-item)',
+  border: '1px solid var(--color-border-control)',
+  color: 'var(--color-heading)',
+  boxShadow: '0 0 0 1px rgba(var(--color-overlay-rgb), 0.02)',
+  '&:hover': {
+    backgroundColor: 'var(--color-menu-hover)',
+    borderColor: 'rgba(var(--color-accent-rgb), calc(0.55 * var(--accent-strength)))',
+    boxShadow:
+      '0 0 0 1px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength))), 0 0 18px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength)))',
+  },
+}
+
+const iconBox = {
+  backgroundColor: 'var(--color-menu-item)',
+  color: 'var(--color-text-dim)',
+}
+
+const popup = {
+  backgroundColor: 'var(--color-dialog)',
+  border: '1px solid var(--color-border-nav)',
+}
+
 function createClerkAppearance() {
   return {
+    // The bot check follows the operating system by default
+    captcha: {
+      theme: document.documentElement.dataset.themeMode === 'light'
+        ? 'light'
+        : 'dark',
+    },
+
     variables: {
       colorPrimary: readToken('accent'),
       colorBackground: readToken('dialog'),
-      colorInputBackground: readToken('input-deep'),
+      colorPrimaryForeground: readToken('on-accent'),
+      colorInput: readToken('input-deep'),
       colorInputForeground: readToken('heading'),
       colorForeground: readToken('heading'),
       colorMutedForeground: readToken('subtle'),
       colorBorder: readToken('border-nav'),
       colorDanger: readToken('danger-clerk'),
+      colorSuccess: readToken('success'),
+      colorWarning: readToken('warning'),
+      // Clerk draws dividers, hovered rows and quiet buttons with shades of
+      // the neutral color, which is black by default
+      colorNeutral: readToken('heading'),
+      colorMuted: readToken('menu-item'),
+      colorRing: readToken('accent'),
+      colorShadow: `rgb(${readToken('shadow-rgb')})`,
+      colorShimmer: `rgba(${readToken('overlay-rgb')}, 0.2)`,
       colorModalBackdrop: `rgba(${readToken('backdrop-rgb')}, 0.82)`,
       borderRadius: '10px',
     },
@@ -57,8 +116,9 @@ function createClerkAppearance() {
           '0 0 0 1px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength))), 0 0 24px rgba(var(--color-accent-rgb), calc(0.16 * var(--accent-strength))), 0 10px 30px rgba(var(--color-shadow-rgb), 0.18)',
       },
 
+      // Also over the gradient Clerk draws there
       footer: {
-        backgroundColor: 'var(--color-dialog)',
+        background: 'var(--color-dialog)',
         borderTop: '1px solid var(--color-border-nav)',
       },
 
@@ -78,6 +138,9 @@ function createClerkAppearance() {
         backgroundColor: 'var(--color-input-deep)',
         borderColor: 'var(--color-border-control)',
         color: 'var(--color-heading)',
+        '&::placeholder': {
+          color: 'var(--color-placeholder)',
+        },
       },
 
       formFieldInputShowPasswordButton: {
@@ -97,23 +160,116 @@ function createClerkAppearance() {
           '0 0 0 1px rgba(var(--color-accent-rgb), calc(0.22 * var(--accent-strength))), 0 0 24px rgba(var(--color-accent-rgb), calc(0.30 * var(--accent-strength)))',
       },
 
-      socialButtonsBlockButton: {
-        backgroundColor: 'var(--color-menu-item)',
+      socialButtonsBlockButton: choiceButton,
+      socialButtonsBlockButtonText: { color: 'var(--color-heading)' },
+      socialButtonsIconButton: choiceButton,
+
+      // The other ways to sign in, e.g. after a forgotten password
+      alternativeMethodsBlockButton: choiceButton,
+      alternativeMethodsBlockButtonText: { color: 'var(--color-heading)' },
+      alternativeMethodsBlockButtonArrow: { color: 'var(--color-text-dim)' },
+
+      dividerLine: { backgroundColor: 'var(--color-border-nav)' },
+      dividerText: { color: 'var(--color-subtle)' },
+
+      headerBackLink: link,
+      backLink: link,
+      formFieldAction: link,
+      formResendCodeLink: link,
+      formButtonReset: { color: 'var(--color-text-dim)' },
+      modalCloseButton: { color: 'var(--color-text-dim)' },
+
+      // Accepting the Terms of Service and the Privacy Policy
+      formFieldCheckboxInput: checkbox,
+      checkbox,
+      formFieldCheckboxLabel: {
+        color: 'var(--color-text-dim)',
+        '& a': link,
+      },
+      formFieldRadioLabelTitle: { color: 'var(--color-heading)' },
+      formFieldRadioLabelDescription: { color: 'var(--color-subtle)' },
+
+      formFieldHintText: { color: 'var(--color-subtle)' },
+      formFieldInfoText: { color: 'var(--color-subtle)' },
+      formFieldErrorText: { color: 'var(--color-danger-text)' },
+      formFieldWarningText: { color: 'var(--color-warning)' },
+      formFieldSuccessText: { color: 'var(--color-success)' },
+      otpCodeFieldErrorText: { color: 'var(--color-danger-text)' },
+      otpCodeFieldSuccessText: { color: 'var(--color-success)' },
+
+      alert: {
+        backgroundColor: 'var(--color-dialog)',
         border: '1px solid var(--color-border-control)',
-        color: 'var(--color-heading)',
-        boxShadow: '0 0 0 1px rgba(var(--color-overlay-rgb), 0.02)',
+      },
+      alert__danger: {
+        backgroundColor: 'rgba(var(--color-danger-rgb), 0.08)',
+        borderColor: 'rgba(var(--color-danger-rgb), 0.45)',
+        '& p, & h3, & span': { color: 'var(--color-danger-text)' },
+      },
+      alert__warning: {
+        backgroundColor: 'rgba(var(--color-warning-rgb), 0.08)',
+        borderColor: 'rgba(var(--color-warning-rgb), 0.45)',
+        '& p, & h3, & span': { color: 'var(--color-warning)' },
       },
 
-      socialButtonsBlockButtonText: {
-        color: 'var(--color-heading)',
+      spinner: { color: 'var(--color-accent)' },
+
+      // "Restricted access" and the other views that stop the form
+      actionBlockedIconBox: iconBox,
+      actionBlockedIcon: { color: 'var(--color-text-dim)' },
+      actionBlockedLink: link,
+      verificationLinkStatusBox: iconBox,
+      verificationLinkStatusText: { color: 'var(--color-heading)' },
+      invitationsSentIconBox: iconBox,
+
+      identityPreview: {
+        backgroundColor: 'var(--color-menu-item)',
+        borderColor: 'var(--color-border-control)',
       },
 
-      socialButtonsBlockButtonHover: {
-        backgroundColor: 'var(--color-menu-hover)',
-        borderColor: 'rgba(var(--color-accent-rgb), calc(0.55 * var(--accent-strength)))',
-        boxShadow:
-          '0 0 0 1px rgba(var(--color-accent-rgb), calc(0.12 * var(--accent-strength))), 0 0 18px rgba(var(--color-accent-rgb), calc(0.14 * var(--accent-strength)))',
+      phoneInputBox: {
+        backgroundColor: 'var(--color-input-deep)',
+        borderColor: 'var(--color-border-control)',
       },
+
+      // Lists that open on top of a form, e.g. the country of a phone number
+      selectButton: { color: 'var(--color-heading)' },
+      selectButtonIcon: { color: 'var(--color-text-dim)' },
+      selectSearchInput: {
+        backgroundColor: 'var(--color-input-deep)',
+        color: 'var(--color-heading)',
+      },
+      selectOptionsContainer: popup,
+      selectOption: {
+        color: 'var(--color-heading)',
+        '&:hover, &[data-focused="true"]': {
+          backgroundColor: 'var(--color-menu-hover)',
+        },
+      },
+      popoverBox: popup,
+      menuList: popup,
+      menuItem: {
+        color: 'var(--color-heading)',
+        '&:hover, &:focus, &[data-focus]': {
+          backgroundColor: 'var(--color-menu-hover)',
+        },
+      },
+      tooltipContent: {
+        ...popup,
+        color: 'var(--color-heading)',
+      },
+      tooltipText: { color: 'var(--color-heading)' },
+
+      // The forms inside the profile view, e.g. deleting the account
+      actionCard: {
+        backgroundColor: 'var(--color-surface-light)',
+        border: '1px solid var(--color-border-control)',
+      },
+      formHeaderTitle: { color: 'var(--color-heading)' },
+      formHeaderSubtitle: { color: 'var(--color-text-dim)' },
+      userPreviewMainIdentifier: { color: 'var(--color-heading)' },
+      userPreviewSecondaryIdentifier: { color: 'var(--color-text-dim)' },
+      navbarMobileMenuButton: { color: 'var(--color-text-dim)' },
 
       footerActionLink: {
         color: 'var(--color-accent)',
