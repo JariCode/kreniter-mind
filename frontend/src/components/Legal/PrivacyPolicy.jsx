@@ -41,21 +41,21 @@ function PrivacyPolicy() {
         Kreniter Mind desktop application when it is released.
       </p>
 
-      <h2>1. Data controller</h2>
+      <h3>1. Data controller</h3>
       <p>
         Kreniter Mind is a personal project developed and maintained by
         JariCode (jaricode.fi). For any privacy-related questions, contact{' '}
         <LegalContact />.
       </p>
 
-      <h2>2. Who can use Kreniter Mind</h2>
+      <h3>2. Who can use Kreniter Mind</h3>
       <p>
         Kreniter Mind is invite-only: you can only create an account with an
         invitation from the developer. You must be at least 18 years old to
         use the application.
       </p>
 
-      <h2>3. Information we collect</h2>
+      <h3>3. Information we collect</h3>
       <p>We collect only the information needed to run the application:</p>
       <ul>
         <li>
@@ -101,7 +101,7 @@ function PrivacyPolicy() {
         or rent your data to anyone.
       </p>
 
-      <h2>4. The AI features</h2>
+      <h3>4. The AI features</h3>
       <p>The AI features use OpenAI.</p>
       <ul>
         <li>
@@ -128,7 +128,7 @@ function PrivacyPolicy() {
         features.
       </p>
 
-      <h2>5. Why we process your information</h2>
+      <h3>5. Why we process your information</h3>
       <p>Your information is used to:</p>
       <ul>
         <li>sign you in and keep your account and session working</li>
@@ -142,7 +142,7 @@ function PrivacyPolicy() {
         legitimate interest in keeping the application safe.
       </p>
 
-      <h2>6. Cookies and browser storage</h2>
+      <h3>6. Cookies and browser storage</h3>
       <p>
         Kreniter Mind uses only cookies and browser storage that are strictly
         necessary for the application to work, so no consent is needed:
@@ -166,7 +166,7 @@ function PrivacyPolicy() {
       </p>
       <p>We do not use analytics, advertising or tracking cookies.</p>
 
-      <h2>7. Service providers and data transfers</h2>
+      <h3>7. Service providers and data transfers</h3>
       <p id="legal-providers-label">
         Kreniter Mind relies on these service providers:
       </p>
@@ -199,7 +199,7 @@ function PrivacyPolicy() {
         Framework.
       </p>
 
-      <h2>8. Data retention and deletion</h2>
+      <h3>8. Data retention and deletion</h3>
       <ul>
         <li>
           Your account and data are kept for as long as your account exists.
@@ -233,7 +233,7 @@ function PrivacyPolicy() {
         </li>
       </ul>
 
-      <h2>9. Your rights</h2>
+      <h3>9. Your rights</h3>
       <p>
         Under the EU General Data Protection Regulation (GDPR), you have the
         right to:
@@ -255,7 +255,7 @@ function PrivacyPolicy() {
         if you believe your personal data is being processed unlawfully.
       </p>
 
-      <h2>10. Changes to this Privacy Policy</h2>
+      <h3>10. Changes to this Privacy Policy</h3>
       <p>
         We may update this Privacy Policy. The latest version is always
         available in the application, and the date at the top shows when it

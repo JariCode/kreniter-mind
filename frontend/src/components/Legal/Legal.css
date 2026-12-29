@@ -1,0 +1,203 @@
+/* The look of the app's other large dialogs (files-modal in Files.css) */
+
+.legal-modal {
+  width: min(820px, calc(100% - 48px));
+  max-width: none;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(var(--color-accent-soft-rgb), calc(0.55 * var(--accent-strength))),
+      rgba(var(--color-accent-soft-rgb), calc(0.08 * var(--accent-strength))),
+      rgba(var(--color-accent-soft-rgb), calc(0.28 * var(--accent-strength)))
+    ) border-box;
+  box-shadow: 0 24px 80px rgba(var(--color-shadow-rgb), 0.4);
+  color: var(--color-text-soft);
+}
+
+.legal-modal[open] {
+  display: flex;
+}
+
+.legal-modal::backdrop {
+  background: rgba(var(--color-backdrop-files-rgb), 0.78);
+  backdrop-filter: blur(7px);
+}
+
+/* The page behind does not scroll while the dialog is open */
+html:has(.legal-modal[open]) {
+  overflow: hidden;
+}
+
+.legal-modal-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.legal-modal-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.legal-modal-kicker {
+  margin-bottom: 6px;
+  color: var(--color-kicker);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
+
+.legal-modal-header h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+/* Focused by the app when the dialog opens, not a control */
+.legal-modal-header h2:focus {
+  outline: none;
+}
+
+.legal-modal-close {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--color-border-control);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-soft);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.legal-modal-close:hover {
+  color: var(--color-text);
+}
+
+.legal-modal-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar-thumb) var(--color-scrollbar-track);
+}
+
+.legal-modal-content h3 {
+  margin: 28px 0 8px;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.legal-modal-content p {
+  margin: 0 0 12px;
+}
+
+.legal-modal-content ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.legal-modal-content li {
+  margin-bottom: 6px;
+}
+
+.legal-modal-content > :last-child {
+  margin-bottom: 0;
+}
+
+.legal-modal-content strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.legal-modal-content a {
+  color: var(--color-link-action);
+}
+
+.legal-modal-content a:hover {
+  color: var(--color-link-hover);
+}
+
+.legal-modal-close:focus-visible,
+.legal-modal-content a:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* The dialog cuts off anything outside the scrolling area */
+.legal-modal-content:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+/* The text wraps inside the cells, so the table is never wider than the
+   dialog */
+.legal-table {
+  width: 100%;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.legal-table th,
+.legal-table td {
+  padding: 9px 12px;
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-table th {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.legal-table thead th {
+  background: var(--color-surface-light);
+}
+
+@media (max-width: 760px) {
+  .legal-modal {
+    width: calc(100% - 24px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .legal-modal-header,
+  .legal-modal-content {
+    padding: 14px 16px;
+  }
+
+  .legal-table th,
+  .legal-table td {
+    padding: 8px;
+  }
+}

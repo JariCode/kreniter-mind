@@ -9,8 +9,8 @@ import { useAuth, useUser } from '@clerk/react'
 
 import LandingPage from './pages/LandingPage/LandingPage'
 import Dashboard from './pages/Dashboard/Dashboard'
-import LegalPage from './pages/Legal/LegalPage'
-import { getLegalPage } from './pages/Legal/legal'
+import LegalModal from './components/Legal/LegalModal'
+import { useLegalPage } from './components/Legal/useLegalPage'
 import { getCurrentUser } from './api/userApi'
 import { setAuthTokenGetter } from './api/api'
 import {
@@ -25,6 +25,7 @@ import { AppSessionContext } from './appSession'
 function App() {
   const { isLoaded, isSignedIn } = useUser()
   const { getToken, sessionId } = useAuth()
+  const { legalPage, openLegalPage, closeLegalPage } = useLegalPage()
 
   // Both belong to one Clerk session. Every sign-in has a new session, so
   // after signing out and in again the app is loaded again from the start,
@@ -49,7 +50,10 @@ function App() {
     setSessionKey((current) => current + 1)
   }, [])
 
-  const appSession = useMemo(() => ({ restartApp }), [restartApp])
+  const appSession = useMemo(
+    () => ({ restartApp, openLegalPage }),
+    [restartApp, openLegalPage]
+  )
 
   const authInitialized =
     Boolean(sessionId) && initializedSessionId === sessionId
@@ -139,30 +143,42 @@ function App() {
     return null
   }
 
+  // On top of whatever is shown, also without signing in: Clerk's sign-in
+  // form links to these. The key starts the other page from its top.
+  const legalModal = legalPage && (
+    <LegalModal
+      key={legalPage}
+      page={legalPage}
+      onOpenPage={openLegalPage}
+      onClose={closeLegalPage}
+    />
+  )
+
   if (!isSignedIn) {
-    // Readable without signing in: Clerk's sign-in form links to these
-    const legalPage = getLegalPage(window.location.pathname)
-
-    if (legalPage) {
-      return <LegalPage page={legalPage} publicView />
-    }
-
-    return <LandingPage />
+    return (
+      <>
+        <LandingPage />
+        {legalModal}
+      </>
+    )
   }
 
   if (authError) {
     return (
-      <main className="app-load-error" role="alert">
-        <h1>Kreniter Mind could not be loaded</h1>
-        <p>{authError}</p>
-        <button
-          id="app-load-retry"
-          type="button"
-          onClick={retryAuth}
-        >
-          Try again
-        </button>
-      </main>
+      <>
+        <main className="app-load-error" role="alert">
+          <h1>Kreniter Mind could not be loaded</h1>
+          <p>{authError}</p>
+          <button
+            id="app-load-retry"
+            type="button"
+            onClick={retryAuth}
+          >
+            Try again
+          </button>
+        </main>
+        {legalModal}
+      </>
     )
   }
 
@@ -185,6 +201,7 @@ function App() {
           </TimeTrackerProvider>
         </NotificationsProvider>
       </SettingsProvider>
+      {legalModal}
     </AppSessionContext.Provider>
   )
 }

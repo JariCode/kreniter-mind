@@ -12,13 +12,8 @@ export const LEGAL_CONTACT_EMAIL = (
 export const APP_URL = import.meta.env.BASE_URL
 
 // The legal pages have addresses of their own, because Clerk links to them.
-// The value is both the path under the app's address and the name of the
-// view in the signed-in app.
+// The value is the path under the app's address.
 const LEGAL_PAGES = ['privacy', 'terms']
-
-export function isLegalPage(view) {
-  return LEGAL_PAGES.includes(view)
-}
 
 export function legalPageUrl(page) {
   return `${APP_URL}${page}`

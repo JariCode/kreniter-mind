@@ -3,16 +3,13 @@ import { useNotifications } from '../../components/Notifications/useNotification
 import Sidebar from '../../components/Sidebar/Sidebar'
 import Header from '../../components/Header/Header'
 import MainContent from '../../components/MainContent/MainContent'
-import { APP_URL, getLegalPage, isLegalPage } from '../Legal/legal'
 import './Dashboard.css'
 
 function Dashboard() {
   const [activeView, setActiveView] = useState(() => {
-    // The legal pages have their own addresses, which come first.
     // Clerk returns to the Account page's hash address without the state,
     // e.g. after connecting a Google account
     return (
-      getLegalPage(window.location.pathname) ||
       window.history.state?.activeView ||
       (window.location.hash.startsWith('#/') ? 'account' : 'dashboard')
     )
@@ -20,15 +17,10 @@ function Dashboard() {
 
   // The Account page keeps its open subpage in the hash. Clerk adds a
   // history entry without the view for each subpage, so the view is saved
-  // again. Other views have no hash. Leaving a legal page also leaves its
-  // address.
+  // again. Other views have no hash.
   useEffect(() => {
     function saveView() {
       const { hash, pathname, search } = window.location
-      const address =
-        getLegalPage(pathname) && !isLegalPage(activeView)
-          ? APP_URL
-          : pathname + search
 
       window.history.replaceState(
         {
@@ -36,7 +28,7 @@ function Dashboard() {
           activeView,
         },
         '',
-        activeView === 'account' ? address + (hash || '#/') : address
+        activeView === 'account' ? hash || '#/' : pathname + search
       )
     }
 

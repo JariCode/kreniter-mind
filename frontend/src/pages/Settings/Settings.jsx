@@ -4,10 +4,13 @@ import ThemeSelector from '../../components/Settings/ThemeSelector'
 import NotificationSettings from '../../components/Settings/NotificationSettings'
 import AiAssistantSettings from '../../components/Settings/AiAssistantSettings'
 import DataSettings from '../../components/Settings/DataSettings'
-import { legalPageUrl } from '../Legal/legal'
+import LegalLink from '../../components/Legal/LegalLink'
+import { useAppSession } from '../../appSession'
 import './Settings.css'
 
 function Settings() {
+  const { openLegalPage } = useAppSession()
+
   return (
     <main className="settings-page">
       <header className="settings-intro">
@@ -74,14 +77,22 @@ function Settings() {
 
           <ul className="settings-about-links">
             <li>
-              <a id="settings-privacy-link" href={legalPageUrl('privacy')}>
+              <LegalLink
+                id="settings-privacy-link"
+                page="privacy"
+                onOpenPage={openLegalPage}
+              >
                 Privacy Policy
-              </a>
+              </LegalLink>
             </li>
             <li>
-              <a id="settings-terms-link" href={legalPageUrl('terms')}>
+              <LegalLink
+                id="settings-terms-link"
+                page="terms"
+                onOpenPage={openLegalPage}
+              >
                 Terms of Service
-              </a>
+              </LegalLink>
             </li>
           </ul>
         </SettingsSection>

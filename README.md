@@ -134,7 +134,7 @@ npm run preview
 
 Security headers (Content-Security-Policy and others) are set in `vite.config.js` for the local preview and must also be configured on the web server that serves the production build.
 
-The Privacy Policy (`/privacy`) and Terms of Service (`/terms`) have their own addresses, so the web server must open `index.html` for unknown paths. `frontend/public/.htaccess` does this on Apache for the `/krenitermind/` folder.
+The Privacy Policy (`/privacy`) and Terms of Service (`/terms`) open as dialogs on top of the app but have their own addresses, so the web server must open `index.html` for unknown paths. `frontend/public/.htaccess` does this on Apache for the `/krenitermind/` folder.
 
 ## Security
 

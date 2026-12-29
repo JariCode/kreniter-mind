@@ -1,0 +1,149 @@
+import { useLayoutEffect, useRef } from 'react'
+import { LEGAL_LAST_UPDATED } from './legal'
+import PrivacyPolicy from './PrivacyPolicy'
+import TermsOfService from './TermsOfService'
+import './Legal.css'
+
+const PAGES = {
+  privacy: { title: 'Privacy Policy', Content: PrivacyPolicy },
+  terms: { title: 'Terms of Service', Content: TermsOfService },
+}
+
+const FOCUSABLE = 'button, a[href], [tabindex="0"]'
+
+// The Privacy Policy or the Terms of Service on top of the current view.
+// showModal() makes everything outside the dialog inert: it cannot be
+// focused, clicked or read by a screen reader.
+function LegalModal({ page, onOpenPage, onClose }) {
+  const { title, Content } = PAGES[page]
+  const dialogRef = useRef(null)
+  const titleRef = useRef(null)
+  const pressedOutsideRef = useRef(false)
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    const opener = document.activeElement
+
+    dialog.showModal()
+    titleRef.current.focus()
+
+    return () => {
+      dialog.close()
+      opener?.focus()
+    }
+  }, [])
+
+  // The browser can close the dialog in other ways than the Esc key, e.g.
+  // with the back gesture on Android
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+
+    function handleCancel(event) {
+      event.preventDefault()
+      onClose()
+    }
+
+    function handleClosed() {
+      if (!dialog.open) {
+        onClose()
+      }
+    }
+
+    dialog.addEventListener('cancel', handleCancel)
+    dialog.addEventListener('close', handleClosed)
+
+    return () => {
+      dialog.removeEventListener('cancel', handleCancel)
+      dialog.removeEventListener('close', handleClosed)
+    }
+  }, [onClose])
+
+  function handleKeyDown(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      // Not for the dialogs and menus of the view below
+      event.stopPropagation()
+      onClose()
+      return
+    }
+
+    if (event.key !== 'Tab') {
+      return
+    }
+
+    // Tab goes around inside the dialog
+    const elements = [...dialogRef.current.querySelectorAll(FOCUSABLE)]
+    const first = elements[0]
+    const last = elements[elements.length - 1]
+    const current = document.activeElement
+
+    if (event.shiftKey && (current === first || current === titleRef.current)) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && current === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
+  // Only the area around the dialog has the dialog itself as the target.
+  // The press must start there too, so selecting text does not close it.
+  function handleMouseDown(event) {
+    pressedOutsideRef.current = event.target === dialogRef.current
+  }
+
+  function handleClick(event) {
+    if (pressedOutsideRef.current && event.target === dialogRef.current) {
+      onClose()
+    }
+  }
+
+  return (
+    <dialog
+      id={`legal-${page}`}
+      ref={dialogRef}
+      className="legal-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legal-modal-title"
+      onKeyDown={handleKeyDown}
+      onMouseDown={handleMouseDown}
+      onClick={handleClick}
+    >
+      <div className="legal-modal-panel">
+        <div className="legal-modal-header">
+          <div>
+            <div className="legal-modal-kicker">LEGAL</div>
+            <h2 id="legal-modal-title" ref={titleRef} tabIndex={-1}>
+              {title}
+            </h2>
+          </div>
+
+          <button
+            id="legal-modal-close"
+            type="button"
+            className="legal-modal-close"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </div>
+
+        {/* In the tab order, so it can be scrolled with the keyboard */}
+        <div
+          id="legal-modal-content"
+          className="legal-modal-content"
+          role="region"
+          aria-labelledby="legal-modal-title"
+          tabIndex={0}
+        >
+          <p id="legal-last-updated">Last updated: {LEGAL_LAST_UPDATED}</p>
+          <Content onOpenPage={onOpenPage} />
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+export default LegalModal

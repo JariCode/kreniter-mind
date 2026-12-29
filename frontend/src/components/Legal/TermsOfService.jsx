@@ -1,7 +1,7 @@
 import LegalContact from './LegalContact'
-import { legalPageUrl } from './legal'
+import LegalLink from './LegalLink'
 
-function TermsOfService() {
+function TermsOfService({ onOpenPage }) {
   return (
     <>
       <p>
@@ -10,7 +10,7 @@ function TermsOfService() {
         application.
       </p>
 
-      <h2>1. About Kreniter Mind</h2>
+      <h3>1. About Kreniter Mind</h3>
       <p>
         Kreniter Mind is a workspace for projects, tasks, notes, files, time
         tracking and a calendar. It includes an AI Assistant that helps you
@@ -21,7 +21,7 @@ function TermsOfService() {
         desktop application when it is released.
       </p>
 
-      <h2>2. Access and accounts</h2>
+      <h3>2. Access and accounts</h3>
       <ul>
         <li>
           Kreniter Mind is invite-only. You can only create an account with
@@ -38,7 +38,7 @@ function TermsOfService() {
         </li>
       </ul>
 
-      <h2>3. Your content</h2>
+      <h3>3. Your content</h3>
       <ul>
         <li>
           You keep ownership of everything you add to Kreniter Mind, such as
@@ -58,7 +58,7 @@ function TermsOfService() {
         </li>
       </ul>
 
-      <h2>4. Acceptable use</h2>
+      <h3>4. Acceptable use</h3>
       <p>
         You agree to use Kreniter Mind only for its intended purpose and in a
         lawful way. You must not:
@@ -79,7 +79,7 @@ function TermsOfService() {
         deleted.
       </p>
 
-      <h2>5. The AI Assistant</h2>
+      <h3>5. The AI Assistant</h3>
       <p>
         The AI Assistant generates its replies, speech and images with AI
         (OpenAI). Its replies may be inaccurate, and they are not
@@ -89,7 +89,7 @@ function TermsOfService() {
         the assistant.
       </p>
 
-      <h2>6. Coding AI</h2>
+      <h3>6. Coding AI</h3>
       <p>
         Coding AI reads public GitHub repositories that you choose and
         answers questions about them. It never changes a repository. Its
@@ -98,15 +98,18 @@ function TermsOfService() {
         repositories you use it with.
       </p>
 
-      <h2>7. Your data</h2>
+      <h3>7. Your data</h3>
       <p>
         You can export your data at any time in Settings &gt; Data, delete
         the application data in Settings &gt; Data, or delete your whole
         account in Account. See the{' '}
-        <a href={legalPageUrl('privacy')}>Privacy Policy</a> for details.
+        <LegalLink page="privacy" onOpenPage={onOpenPage}>
+          Privacy Policy
+        </LegalLink>{' '}
+        for details.
       </p>
 
-      <h2>8. Availability and changes</h2>
+      <h3>8. Availability and changes</h3>
       <p>
         Because Kreniter Mind is a personal project, the service may change,
         be interrupted or be discontinued at any time. Data may be lost, for
@@ -114,7 +117,7 @@ function TermsOfService() {
         information. We aim to give notice of major changes where possible.
       </p>
 
-      <h2>9. Limitation of liability</h2>
+      <h3>9. Limitation of liability</h3>
       <p>
         Kreniter Mind is provided without warranties of any kind. To the
         extent permitted by law, the developer is not liable for any data
@@ -122,20 +125,20 @@ function TermsOfService() {
         inability to use, Kreniter Mind.
       </p>
 
-      <h2>10. Termination</h2>
+      <h3>10. Termination</h3>
       <p>
         You can stop using Kreniter Mind and delete your account at any time.
         We may suspend or delete accounts that break these Terms.
       </p>
 
-      <h2>11. Changes to these Terms</h2>
+      <h3>11. Changes to these Terms</h3>
       <p>
         We may update these Terms. The latest version is always available in
         the application. Continuing to use Kreniter Mind after a change means
         you accept the updated Terms.
       </p>
 
-      <h2>12. Governing law and contact</h2>
+      <h3>12. Governing law and contact</h3>
       <p>
         These Terms are governed by the laws of Finland. For questions,
         contact <LegalContact />.
