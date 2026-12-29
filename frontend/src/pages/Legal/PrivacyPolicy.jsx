@@ -23,11 +23,6 @@ const SERVICE_PROVIDERS = [
   },
   { name: 'OpenAI', purpose: 'The AI features', location: 'United States' },
   {
-    name: 'GitHub',
-    purpose: 'Public repositories for Coding AI',
-    location: 'United States',
-  },
-  {
     name: 'Google',
     purpose: 'Sign-in with Google (optional)',
     location: 'United States',
@@ -197,8 +192,8 @@ function PrivacyPolicy() {
         </tbody>
       </table>
       <p>
-        Through Render, Clerk, OpenAI, GitHub and Google, personal data may
-        be processed outside the EU/EEA. These transfers follow the
+        Through Render, Clerk, OpenAI and Google, personal data may be
+        processed outside the EU/EEA. These transfers follow the
         providers&apos; applicable data protection and transfer arrangements,
         such as the EU Standard Contractual Clauses or the EU–US Data Privacy
         Framework.
