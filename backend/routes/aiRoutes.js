@@ -54,6 +54,10 @@ const DEFAULT_IMAGE_MODEL = 'gpt-image-2.6-flare'
 // The model's own default is high, which can be slow in a chat.
 const IMAGE_COMPLEXITY = 'medium'
 
+// Speech-to-text model for the /transcribe route.
+// OPENAI_TRANSCRIPTION_MODEL overrides it.
+const DEFAULT_TRANSCRIPTION_MODEL = 'gpt-transcribe'
+
 const generateImageTool = {
   type: 'function',
   name: 'generate_image',
@@ -356,17 +360,18 @@ router.post(
 
               formData.append(
                 'model',
-                'whisper-1'
+                process.env.OPENAI_TRANSCRIPTION_MODEL ||
+                DEFAULT_TRANSCRIPTION_MODEL
               )
 
               formData.append(
-                'prompt',
-                'Transcribe exactly what is spoken. The audio may be in Finnish or English. Do not translate the spoken language.'
+                'languages[]',
+                'fi'
               )
 
               formData.append(
-                'temperature',
-                '0'
+                'languages[]',
+                'en'
               )
 
               return formData
